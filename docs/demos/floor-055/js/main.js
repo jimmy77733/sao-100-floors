@@ -53,7 +53,7 @@ import * as m32 from './characters/boss-ironlord.js';
 import * as mPolish from './systems/boss-polish.js';
 import * as m33 from './systems/boss.js';
 
-const modules = [m0, m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12, m13, mArt, m14, m15, m16, m17, m18, m19, m20, m21, m22, m23, m24, m25, m26, m27, m28, m29, m30, mSky, mSkyBridge, x1, x2, x3, x4, x5, mPolish, m32, m33, m31];
+const modules = [m0, m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12, m13, mArt, m14, m15, m16, m17, m18, m19, m20, m21, m22, m23, m24, m25, m26, m27, m28, m29, m30, mSky, mSkyBridge, x1, x2, x3, x4, x5, m32, m33, m31];
 
 // 原單檔把 Three.js 與 addons 打包成全域 THREE；模組版用 importmap 載入，
 // 再組回同形狀的物件，場景程式碼一行不用改。
@@ -69,6 +69,7 @@ addEventListener('error', e => {
 // 共用模組（LINK START 登入、SAO VFX）先載入，失敗不擋場景。
 loadSharedModules(kernel, { floorNumber: 55, floorTitle: '鋼鐵要塞格朗札姆' });
 
+modules.splice(modules.indexOf(m32), 0, mPolish); // Boss 打磨演出（55）
 // 兩階段組裝：先註冊全部函數（等同原閉包函數提升），再依序初始化。
 for (const m of modules) m.register(kernel);
 for (const m of modules) await m.init(kernel);
