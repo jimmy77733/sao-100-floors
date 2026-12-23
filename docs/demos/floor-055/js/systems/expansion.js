@@ -157,6 +157,7 @@ function expansionInteractables() {
   const P = kernel.xPlaces, list = [];
   const add = (x, z, y, r, label, fn) => list.push({ x, z, y, r, label, fn });
   add(-30.6, 16.2, 0, 3.2, "鍛造鋪 · 打鐵節奏小遊戲", () => mg.startForge());
+  add(-26.4, 18.2, 0, 3.2, "鍛造鋪武器架 · 購買武器", () => kernel.openWeaponShop?.());
   add(30.2, 18.6, 0, 2.4, "軍需庫 · 領補給 / 整理裝備", openSupply);
   add(-7.7, 29.6, 0, 3.2, "鐵砧食堂 · 點餐（限時 Buff）", openDiner);
   add(30.5, -3.4, 0, 3.4, mg?.type() === "training" ? "訓練挑戰進行中……" : "訓練場 · 30 秒木樁連擊挑戰",

@@ -19,7 +19,7 @@ function spring(s,target,k,d,dt){s.v+=((target-s.x)*k-s.v*d)*dt;s.x+=s.v*dt;retu
 function updateTrail(dt){
   for(let i=kernel.trailPts.length-1;i>=0;i--){kernel.trailPts[i].age+=dt;if(kernel.trailPts[i].age>.17)kernel.trailPts.splice(i,1)}
   const pos=trailGeo.attributes.position.array,col=trailGeo.attributes.color.array;
-  const C=new kernel.THREE.Color(0x53d8ec),W=new kernel.THREE.Color(0xeaffff);
+  const C=new kernel.THREE.Color(kernel.weaponTrailColor||0x53d8ec),W=new kernel.THREE.Color(0xeaffff);
   for(let i=0;i<kernel.TRAIL_N;i++){
     const s=kernel.trailPts[Math.min(i,kernel.trailPts.length-1)];
     if(!s||kernel.trailPts.length<2){pos.fill(0,i*6,i*6+6);col.fill(0,i*6,i*6+6);continue}

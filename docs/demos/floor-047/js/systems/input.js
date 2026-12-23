@@ -55,7 +55,7 @@ function tryAttack(){
   kernel.Snd.init();
   if(kernel.player.atk===0){kernel.player.atk=1;kernel.player.atkT=0;kernel.player.atkHit=false;kernel.Snd.swing(0);
     // 自動面向最近怪物
-    let best=null,bd=5;
+    let best=null,bd=5*(kernel.weaponShop?kernel.weaponShop.mods(1).range:1);
     for(const m of kernel.monsters){if(m.dead>0)continue;
       const d=Math.hypot(m.pos.x-kernel.player.pos.x,m.pos.z-kernel.player.pos.z);
       if(d<bd){bd=d;best=m}}
@@ -67,16 +67,17 @@ function tryAttack(){
 }
 
 function swordHit(combo){
+  const wm=kernel.weaponShop?kernel.weaponShop.mods(combo):{dmg:1,range:1,arc:1.15,plantMul:1};
   let hitAny=kernel.bossSwordHit?kernel.bossSwordHit(combo):false;
   for(const m of kernel.monsters){
     if(m.dead>0)continue;
     const dx=m.pos.x-kernel.player.pos.x,dz=m.pos.z-kernel.player.pos.z,d=Math.hypot(dx,dz);
-    if(d>3.4)continue;
-    if(Math.abs(kernel.angDiff(kernel.player.yaw,Math.atan2(dx,dz)))>1.15)continue;
+    if(d>3.4*wm.range)continue;
+    if(Math.abs(kernel.angDiff(kernel.player.yaw,Math.atan2(dx,dz)))>wm.arc)continue;
     hitAny=true;
     const crit=Math.random()<.2;
     const base=[260,300,430][combo-1]||300;
-    const dmg=Math.round(base*kernel.rr(.88,1.14)*(crit?1.65:1)*(kernel.player.buff>0?1.25:1));
+    const dmg=Math.round(base*wm.dmg*wm.plantMul*kernel.rr(.88,1.14)*(crit?1.65:1)*(kernel.player.buff>0?1.25:1));
     m.hp-=dmg;m.hurtT=.42;
     if(m.state==="patrol"||m.state==="alert"){m.state="chase";m.alert=1}
     if(m.state==="windup"&&combo===3){m.state="recover";m.timer=1.3}
