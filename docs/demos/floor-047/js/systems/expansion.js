@@ -197,7 +197,8 @@ kernel.player.hp = kernel.player.maxhp;
 const inn = kernel.buildings.find(b => b.id === 'inn');
 const out = inn? kernel.doorWorld(inn).out: { x: kernel.player.pos.x, z: kernel.player.pos.z};
 state.innSave = { x: out.x, z: out.z, yaw: kernel.player.yaw, hp: kernel.player.maxhp,
-col: kernel.player.col, stage: kernel.quest.stage,
+col: kernel.player.col, weapons: kernel.weaponShop?.snapshot?.() || null,
+stage: kernel.quest.stage,
 at: new Date().toLocaleString('zh-TW')};
 saveExpansion(); kernel.updateHUD(); kernel.Snd.ui();
 kernel.burst(kernel.player.pos.x, kernel.player.y + 1.5, kernel.player.pos.z, 36, 0xa8e8b8, 2, 1.3, 0.8, 1.5);
@@ -214,8 +215,9 @@ const s = state.innSave;
 kernel.player.pos.set(s.x, 0, s.z);
 kernel.player.y = kernel.groundH(s.x, s.z);
 kernel.player.hp = Math.max(1, s.hp || kernel.player.maxhp);
-kernel.player.col = s.col;
-kernel.updateHUD(); kernel.Snd.warp();
+// col 與武器必須一起還原，否則存檔後買武器再讀檔可白拿；舊存檔無武器快照時不還原 col
+if (s.weapons && kernel.weaponShop?.restore?.(s.weapons)) kernel.player.col = s.col;
+saveExpansion(); kernel.updateHUD(); kernel.Snd.warp();
 kernel.toast('已讀取存檔（' + (s.at || '') + '）', 'LOAD');
 }]);
 kernel.openChoices('庭園旅館櫃檯', items);

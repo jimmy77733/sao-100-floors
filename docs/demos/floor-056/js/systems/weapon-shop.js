@@ -326,6 +326,9 @@ function applyModel(){
 
 /* ── 購買／切換／掉落 ── */
 function buyWeapon(id){
+  if(kernel.bossInArena || kernel.bossCombat){
+    kernel.toast("Boss 戰中不可購買武器",2.4); return false;
+  }
   const w = byId(id), st = state();
   if(weaponOwned(id)){ kernel.toast("已持有「"+w.name+"」，到選單裝備頁切換",2.6); return false; }
   if((st.coins||0) < w.price){ kernel.toast("珂爾不夠（"+w.name+" "+w.price+" 珂爾）",2.4); return false; }

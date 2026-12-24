@@ -378,6 +378,10 @@ function equip(id, silent) {
 }
 
 function buy(id) {
+  if (bossLocked()) {
+    kernel.toast("Boss 戰中不可購買武器", "先脫離戰鬥再購買。", 2.6);
+    return { ok: false, msg: "Boss 戰中不可購買" };
+  }
   const w = byId(id), p = kernel.player;
   if (state.ownedWeapons.includes(id)) return equip(id);
   if (p.col < w.price) {

@@ -161,6 +161,11 @@ export function mergeSave(raw) {
   if (raw.innSave && Number.isFinite(raw.innSave.x) && Number.isFinite(raw.innSave.z))
     base.innSave = { x: raw.innSave.x, z: raw.innSave.z, yaw: raw.innSave.yaw || 0,
       hp: raw.innSave.hp || 0, col: raw.innSave.col || 0, stage: raw.innSave.stage | 0,
+      weapons: (raw.innSave.weapons && Array.isArray(raw.innSave.weapons.owned))
+        ? { owned: raw.innSave.weapons.owned.filter(v => typeof v === 'string'),
+            equipped: typeof raw.innSave.weapons.equipped === 'string'
+              ? raw.innSave.weapons.equipped : '' }
+        : null,
       at: raw.innSave.at || '' };
   return base;
 }

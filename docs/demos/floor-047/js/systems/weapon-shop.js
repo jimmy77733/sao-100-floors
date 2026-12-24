@@ -351,6 +351,16 @@ function grant(id, silent) {
   if (!silent) kernel.toast('獲得武器「' + byId(id).name + '」', 'WEAPON GET', 3600);
   return true;
 }
+const snapshot = () => ({ owned: [...state.owned], equipped: state.equipped });
+function restore(snap) {
+  if (!snap || !Array.isArray(snap.owned)) return false;
+  const owned = [...new Set(snap.owned.filter(id => WEAPONS.some(w => w.id === id)))];
+  if (!owned.includes('dew-blade')) owned.unshift('dew-blade');
+  state.owned = owned;
+  state.equipped = owned.includes(snap.equipped) ? snap.equipped : 'dew-blade';
+  save(); applyVisual();
+  return true;
+}
 function equip(id) {
   if (!state.owned.includes(id)) return false;
   if (bossLocked()) { kernel.toast('Boss 戰中不可更換武器', 'WEAPON LOCK', 2400); return false; }
@@ -410,7 +420,7 @@ export function register(context) {
   kernel = context;
   kernel.weaponShop = { WEAPONS, current, owned: () => [...state.owned],
     equippedId: () => state.equipped, mods, bossMul, trailColors,
-    openShop, buy, equip, grant, applyVisual, menuRows, bossLocked };
+    openShop, buy, equip, grant, applyVisual, menuRows, bossLocked, snapshot, restore };
 }
 
 export async function init(context) {
