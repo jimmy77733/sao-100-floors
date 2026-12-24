@@ -147,6 +147,13 @@ r.tip? '芙蘿拉多給了你 ' + r.tip + ' Col 小費' + (r.grade === 'S' || r.
 : '材料費 80 Col。配色訣竅：主花配白色或互補色，包裝跟主花同色系最穩。',
 ]);
 }
+function flowershopCounter() {
+kernel.openChoices('花冠工坊櫃台', [
+['買花束', 'FLOWER', buyShopFlower],
+['工坊武器（琳達斯寄售）', 'WEAPONS', () => kernel.weaponShop?.openShop()],
+['插花小遊戲', 'BOUQUET', playBouquet],
+]);
+}
 function buyShopFlower() {
 const items = [['晨露波斯菊', 120], ['金盞花束', 90], ['風鈴草花束', 150]];
 kernel.openChoices('晨露花店', items.map(([name, price]) => [name, price + ' Col', () => {
@@ -384,7 +391,7 @@ if (label) cand(at.x, at.z, L.DOOR_PROMPT_DIST, label,
 }
 // 特色室內點
 const actions = {
-'bouquet': playBouquet, 'flowershop-counter': buyShopFlower, 'tea': playTea,
+'bouquet': playBouquet, 'flowershop-counter': flowershopCounter, 'tea': playTea,
 'inn-rest': innMenu, 'inn-save': () => innRest(true),
 'chapel-wish': chapelWish, 'chapel-bell': ringChapelBell,
 'greenhouse-water': waterGreenhouse,

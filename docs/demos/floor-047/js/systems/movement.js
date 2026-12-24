@@ -71,14 +71,14 @@ function updatePlayer(t,dt){
   // 攻擊時間軸
   let strike=0;
   if(p.atk){
-    const dur=p.atk===3?.62:.44;
+    const dur=(p.atk===3?.62:.44)/(kernel.weaponShop?kernel.weaponShop.mods(p.atk).speed:1);
     p.atkT+=dt/dur;
     if(p.atkT>=.4&&!p.atkHit){p.atkHit=true;kernel.swordHit(p.atk);
       p.vel.x+=Math.sin(p.yaw)*(p.atk===3?4.4:2.6);
       p.vel.z+=Math.cos(p.yaw)*(p.atk===3?4.4:2.6);}
     if(p.atkT>=1){
       if(p.atkQueue&&p.atk<3){p.atk++;p.atkT=0;p.atkHit=false;p.atkQueue=0;kernel.Snd.swing(p.atk-1);
-        kernel.anim.trail.m.material.uniforms.uCol.value.set([0x6fd4e8,0x8ae8c8,0xffc94d][p.atk-1]);}
+        kernel.anim.trail.m.material.uniforms.uCol.value.set((kernel.weaponShop?kernel.weaponShop.trailColors():[0x6fd4e8,0x8ae8c8,0xffc94d])[p.atk-1]);}
       else{p.atk=0;p.atkQueue=0}
     }
   }
