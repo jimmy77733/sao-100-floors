@@ -41,6 +41,7 @@ function tryJump(){
 }
 
 function doInteract(){
+  if(kernel.cineLock)return; /* Boss演出中暫停互動：跳過鍵只跳過，不同時觸發撤退等互動 */
   if(!kernel.started||kernel.loreOpen||kernel.exploreOpen)return;
   kernel.Snd.init();
   if(kernel.dlgState){kernel.advanceDialogue();return}

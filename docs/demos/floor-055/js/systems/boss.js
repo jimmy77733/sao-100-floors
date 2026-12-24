@@ -493,6 +493,14 @@ function showDanger(x, z, r, t) {
   tele.dangerRing.position.set(x, A.y + 0.15, z); tele.dangerRing.scale.set(r, r, 1);
 }
 function hideDanger() { tele.danger.visible = tele.dangerRing.visible = false; }
+/* 清掉全部招式標示：危險圈/扇形/安全圈/熔雨落點（含下落中的熔鐵）。
+   擊殺、失衡中斷、重置時呼叫，避免結算後紅圈殘留。 */
+function clearTelegraphs() {
+  hideDanger(); tele.fan.visible = false;
+  tele.safe.forEach(s => { s.s.visible = s.r.visible = false; });
+  kernel.bossPolish.rainPool.forEach(d => kernel.bossPolish.rainHide(d));
+  rainSafeT = 0;
+}
 function spawnWave(x, z, maxR, dmg) {
   const w = waves.find(o => !o.active) || waves[0];
   w.active = true; w.r = 0.6; w.maxR = maxR; w.x = x; w.z = z; w.dmg = dmg; w.hitDone = false;
@@ -535,7 +543,7 @@ function hurtBoss(dmg, crit, hx, hz, opts = {}) {
 
 function staggerBoss(secs) {
   if (B.state === "dying" || B.state === "dead" || B.state === "exposed") return;
-  B.state = "stagger"; B.t = secs; hideDanger(); tele.fan.visible = false;
+  B.state = "stagger"; B.t = secs; clearTelegraphs(); /* 中斷招式清舊標示（含熔雨落點） */
   showSwitch("Switch！君主失衡——繞到核心正面輸出", 2.4);
 }
 
@@ -756,13 +764,10 @@ function resetBoss() {
   kernel.bossPolish.finishCinematic();
   kernel.bossPolish.resetDamage();
   kernel.bossPolish.hideDeath();
-  kernel.bossPolish.rainPool.forEach(d => kernel.bossPolish.rainHide(d));
-  rainSafeT = 0;
   minions.forEach(m => { m.dead = true; m.rig.g.visible = false; });
   projectiles.forEach(p => { p.active = false; p.m.visible = false; p.mark.visible = false; });
   waves.forEach(w => { w.active = false; w.m.visible = false; });
-  hideDanger(); tele.fan.visible = false;
-  tele.safe.forEach(s => { s.s.visible = s.r.visible = false; });
+  clearTelegraphs();
   ui.bar.style.display = "none"; ui.heatVig.style.opacity = "0";
   if (rig) { rig.g.visible = true; rig.g.rotation.set(0, B.yaw, 0); rig.g.position.set(B.x, A.y, B.z); }
   refreshBossBar();
@@ -824,8 +829,7 @@ function startVictory() {
   kernel.hitstopT = Math.max(kernel.hitstopT || 0, C.hitstop.kill);
   kernel.sfx("shatter"); kernel.sfx("roar");
   kernel.shake = Math.max(kernel.shake, 0.8);
-  hideDanger(); tele.fan.visible = false;
-  tele.safe.forEach(s => { s.s.visible = s.r.visible = false; });
+  clearTelegraphs(); /* 熔雨前搖/下落中擊殺也不留紅圈 */
   minions.forEach(m => { if (!m.dead) killMinion(m); });
   const secs = Math.round(B.fightT);
   const first = record.clears === 0;

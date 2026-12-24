@@ -555,7 +555,8 @@ function startMove(name) {
   if (name === "slam" || name === "combo") {
     S.impact = kernel.P.pos.clone(); S.impact.y = cfg.arena.floorY;
     circleDecal.position.set(S.impact.x, cfg.arena.floorY + .07, S.impact.z);
-    const r = mv.radius; circleDecal.scale.set(r, 1, r);  // group 平放：XZ 同步縮放 circleDecal.visible = true;
+    const r = mv.radius; circleDecal.scale.set(r, 1, r);  // group 平放：XZ 同步縮放
+    circleDecal.visible = true;
     if (name === "combo" && S.comboLeft <= 0) S.comboLeft = mv.hits;
   }
   if (name === "sweep") {
@@ -1171,7 +1172,7 @@ export async function init(context) {
   throwLine = new T.Group(); throwLine.visible = false;
   const stripMat = new T.MeshBasicMaterial({ color: 0xff3b30, transparent: true, opacity: .34,
     blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide });
-  const strip = new T.Mesh(new T.PlaneGeometry(2.6, 1), stripMat);
+  const strip = new T.Mesh(new T.PlaneGeometry(cfg.moves.throw.radius * 2, 1), stripMat); // 預警帶寬=命中直徑（半寬=radius）
   strip.rotation.x = -Math.PI / 2; strip.renderOrder = 3; strip.userData.baseOp = .34;
   const ringMat = stripMat.clone(); ringMat.opacity = .85;
   const ring = new T.Mesh(new T.RingGeometry(1.35, 1.7, 36), ringMat);

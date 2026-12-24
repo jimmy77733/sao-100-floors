@@ -843,6 +843,7 @@ function endFightUI() {
   ui.sw.classList.remove("on"); ui.bind.classList.remove("on");
 }
 function bossRetreat(silent) {
+  if (S.state === "dying" || S.state === "intro") return; /* 已成立擊殺/進場演出不可被撤退打斷結算 */
   endFightUI(); resetBoss(true);
   kernel.warpTo(kernel.BOSS.gate.x, kernel.BOSS.gate.z + 3.4, 0);
   kernel.setQuest("花之庭園", "在噴泉廣場走走，聽聽人們的故事");
@@ -864,7 +865,7 @@ function defeat() {
 }
 function victory() {
   S.state = "dying"; S.t = 0; S.atk = null;
-  clearHazards();
+  clearHazards(); clearTelegraphsOnly();
   for (const m of [...S.summons]) killSummon(m, true);
   kernel.Snd.shatter(); kernel.Snd.bloom();
   kernel.cam.shake = Math.min(.6, kernel.cam.shake + .35);
@@ -967,6 +968,10 @@ function doSwitch() {
 function clearTelegraphsOnly() {
   for (const h of S.hazards) if (h.phase === "tele") { h.tele.grp.visible = false; h.dead = true; }
   S.hazards = S.hazards.filter(h => !h.dead);
+  for (const tele of S.atkTele || []) if (tele) tele.grp.visible = false;
+  S.atkTele = [];
+  if (arena.whirlTele) arena.whirlTele.grp.visible = false;
+  S.whirlPath = null;
 }
 
 /* 可控物件操作 */

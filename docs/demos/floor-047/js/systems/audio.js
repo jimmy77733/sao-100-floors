@@ -113,7 +113,7 @@ function initSharedSfx47(snd) {
       getContext: () => snd.ctx,
       getDestination: () => snd.master,
       isEnabled: () => snd.on,
-      getVolume: () => (kernel.AudioSys ? kernel.AudioSys.volume : 1),
+      getVolume: () => 1, /* 主音量由 AudioSys master 統一控制，避免滑桿倍率套兩次 */
     });
     snd.sharedSfx = sharedSfx47;
     sharedSfx47.preload();

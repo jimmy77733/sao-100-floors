@@ -45,10 +45,10 @@ function buildUI() {
     bannerB: el.querySelector("#cinebanner b"),
     flash: el.querySelector("#cineflash") };
   addEventListener("keydown", e => {
-    if (C.mode === "intro" && !e.repeat) skipIntro();
+    if (C.mode === "intro" && !e.repeat) { e.stopPropagation(); skipIntro(); }
   }, true);
-  addEventListener("pointerdown", () => {
-    if (C.mode === "intro") skipIntro();
+  addEventListener("pointerdown", e => {
+    if (C.mode === "intro") { e.stopPropagation(); skipIntro(); }
   }, true);
 }
 
