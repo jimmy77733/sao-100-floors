@@ -824,6 +824,7 @@ function startFight() {
       onReveal: () => { ui.bar.classList.add("on"); ui.hints.classList.add("on"); },
       onDone: () => {
         S.introDone = true;
+        P().iframes = Math.min(P().iframes || 0, .6); // 跳過演出清剩餘無敵，只留開戰緩衝
         if (S.state === "intro") { S.state = "idle"; S.t = 0; S.cool = 1.1; }
       },
     });

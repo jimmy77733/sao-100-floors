@@ -275,7 +275,7 @@ function startFight() {
   S.fighting = true; S.state = "chase"; S.stateT = 0;
   kernel.bossCombat = true;                                  // 適應式 BGM 戰鬥層
   B.coreLight.intensity = 55;
-  kernel.P.invuln = Math.max(kernel.P.invuln, .8);
+  kernel.P.invuln = .8; // 跳過演出清剩餘無敵（進場給的8s），只留開戰緩衝
   hint("SWITCH！核心暴露時集火 — Q 格擋彈反 · C 閃避", "switch", 4);
   kernel.subtitle("", "門縫裡透出暖黃光，像帕尼村的夜燈。牠把門閂橫在身前——此路不通。", 4.4);
   updateBar();
