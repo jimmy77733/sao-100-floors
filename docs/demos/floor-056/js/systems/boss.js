@@ -606,11 +606,20 @@ function strikeMove() {
   } else if (S.move === "throw") {
     throwLine.visible = false;
     kernel.SFX.swoosh(true);
-    const from = S.pos.clone().add(new kernel.V3(Math.sin(S.yaw) * 1.6, 6.2, Math.cos(S.yaw) * 1.6));
-    const to = (S.throwAim || P.pos).clone(); to.y = cfg.arena.floorY + 1.05;
+    /* 投擲沿預警線走：起點落在 Boss→鎖定點的線上（不用 yaw，鎖定後
+       Boss 仍轉向玩家，yaw 與預警線會分歧，命中就會超出預警帶） */
+    const aim = (S.throwAim || P.pos).clone(); aim.y = cfg.arena.floorY;
+    const lineDx = aim.x - S.pos.x, lineDz = aim.z - S.pos.z;
+    const lineLen = Math.max(1, Math.hypot(lineDx, lineDz));
+    const lineDir = { x: lineDx / lineLen, z: lineDz / lineLen };
+    const off = Math.min(1.6, lineLen / 2);
+    const from = new kernel.V3(S.pos.x + lineDir.x * off, cfg.arena.floorY + 6.2,
+                               S.pos.z + lineDir.z * off);
+    const to = aim.clone(); to.y = cfg.arena.floorY + 1.05;
     const dir = to.clone().sub(from); const len = Math.max(1, dir.length()); dir.normalize();
     S.throwProj = { pos: from, dir, dist: len, traveled: 0, phase: "out", t: 0, hitDone: false,
-                    target: to };
+                    target: to, lineFrom: { x: S.pos.x, z: S.pos.z },
+                    lineDir, lineLen };
     if (B.armR && B.armR.sword) B.armR.sword.visible = false;   // 門閂離手
     throwBolt.visible = true;
     throwBolt.position.copy(from);
@@ -707,7 +716,8 @@ function updateThrow(dt) {
   if (!pr || !throwBolt) return;
   pr.t += dt;
   if (pr.phase === "out") {
-    const step = cfg.moves.throw.speed * dt;
+    /* 到落點就停：步長夾在剩餘距離內，不衝過落點（衝過時命中圈會超出落點圈） */
+    const step = Math.min(cfg.moves.throw.speed * dt, Math.max(0, pr.dist - pr.traveled));
     pr.traveled += step;
     pr.pos.addScaledVector(pr.dir, step);
     throwBolt.position.copy(pr.pos);
@@ -715,7 +725,14 @@ function updateThrow(dt) {
     throwBolt.rotation.y = Math.atan2(pr.dir.x, pr.dir.z);
     if (kernel.rng() < dt * 30)
       kernel.burst(pr.pos.clone(), 3, { cols: [0xffd98a, 0xc8b894], s0: .4, s1: 1.6, g: 1, life: .45 });
-    if (!pr.hitDone && S.fighting &&
+    /* 命中不超出預警範圍：玩家須在預警帶（沿線投影 0~lineLen、垂直距離
+       ≤radius）或落點圈（距落點 ≤radius）內，預警外不扣血 */
+    const relX = P.pos.x - pr.lineFrom.x, relZ = P.pos.z - pr.lineFrom.z;
+    const along = relX * pr.lineDir.x + relZ * pr.lineDir.z;
+    const perp = Math.abs(relX * pr.lineDir.z - relZ * pr.lineDir.x);
+    const inTelegraph = (along >= 0 && along <= pr.lineLen && perp <= cfg.moves.throw.radius) ||
+      Math.hypot(P.pos.x - pr.target.x, P.pos.z - pr.target.z) <= cfg.moves.throw.radius;
+    if (!pr.hitDone && S.fighting && inTelegraph &&
         Math.hypot(P.pos.x - pr.pos.x, P.pos.z - pr.pos.z) < cfg.moves.throw.radius &&
         Math.abs((P.pos.y + 1.1) - pr.pos.y) < 1.9) {
       pr.hitDone = true;
