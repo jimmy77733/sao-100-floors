@@ -501,12 +501,18 @@ function update(t, dt) {
   const rawDt = kernel.rawDt || dt;
   updateCinematic(rawDt);
   updateAudience(t, rawDt);
-  if (S.flinchT > 0 && S.rig) {
-    S.flinchT -= rawDt;
-    const k = Math.max(0, S.flinchT / 0.22);
-    S.rig.torso.rotation.z += S.flinchDir * S.flinchAmt * k;
-    S.rig.torso.rotation.x -= S.flinchAmt * 0.7 * k;
-    S.rig.head.rotation.z += S.flinchDir * S.flinchAmt * 1.4 * k;
+  if (S.rig) {
+    /* z 軸 pose 未歸零，必須賦值而非累加，否則越打越歪；flinch 結束回 0 */
+    if (S.flinchT > 0) {
+      S.flinchT -= rawDt;
+      const k = Math.max(0, S.flinchT / 0.22);
+      S.rig.torso.rotation.z = S.flinchDir * S.flinchAmt * k;
+      S.rig.torso.rotation.x -= S.flinchAmt * 0.7 * k;
+      S.rig.head.rotation.z = S.flinchDir * S.flinchAmt * 1.4 * k;
+    } else {
+      S.rig.torso.rotation.z = 0;
+      S.rig.head.rotation.z = 0;
+    }
   }
   for (const s of S.shards) {
     if (s.life <= 0) continue;
