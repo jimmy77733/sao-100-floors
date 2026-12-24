@@ -74,7 +74,7 @@ function pages(id){
      const cur=kernel.currentWeapon().id===w.id;
      return `<button type="button" class="row" data-action="weapon-${w.id}"${cur?' aria-current="true"':''} style="min-height:48px"><span>${esc(w.name)}<small>${esc(w.category)} · ${esc(w.feel)}${cur?' · 裝備中':''}</small></span>${icon(cur?'check':'next')}</button>`;
    }).join(''):row('storage',esc(weaponName()),'已裝備','check',true);
-   return caption('武器（已持有 '+weapons.length+' 把'+(kernel.bossInArena?' · Boss 戰中不可切換':'')+'）')
+   return caption('武器（已持有 '+weapons.length+' 把'+((kernel.bossInArena||kernel.bossCombat)?' · Boss 戰中不可切換':'')+'）')
    +wrows
    +row('skills','回復結晶','快捷鍵依本層既有設定')
    +row('journal','柯爾',txt('colnum')||txt('invCol')||'—')

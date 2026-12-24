@@ -1131,7 +1131,7 @@ function bossSwordHit(combo) {
   const d = distP();
   const wm = kernel.weaponShop ? kernel.weaponShop.mods(combo) : { dmg: 1, range: 1, arc: 1.3 };
   if (d > 5.0 * wm.range) return hit;
-  if (d > 3.0 * wm.range && Math.abs(kernel.angDiff(p.yaw, Math.atan2(S.pos.x - p.pos.x, S.pos.z - p.pos.z))) > Math.max(1.3, wm.arc)) return hit;
+  if (d > 3.0 * wm.range && Math.abs(kernel.angDiff(p.yaw, Math.atan2(S.pos.x - p.pos.x, S.pos.z - p.pos.z))) > wm.arc) return hit;
   const crit = Math.random() < .2;
   const core = S.coreT > 0;
   const base = [300, 350, 500][combo - 1] || 350;

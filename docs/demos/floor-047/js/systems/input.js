@@ -78,7 +78,8 @@ function swordHit(combo){
     hitAny=true;
     const crit=Math.random()<.2;
     const base=[260,300,430][combo-1]||300;
-    const dmg=Math.round(base*wm.dmg*wm.plantMul*kernel.rr(.88,1.14)*(crit?1.65:1)*(kernel.player.buff>0?1.25:1));
+    const plantMul=(m.kind==="flytrap"||m.kind==="gerbera")?wm.plantMul:1; // 植物系加成只對植物怪（海葵非植物）
+    const dmg=Math.round(base*wm.dmg*plantMul*kernel.rr(.88,1.14)*(crit?1.65:1)*(kernel.player.buff>0?1.25:1));
     m.hp-=dmg;m.hurtT=.42;
     if(m.state==="patrol"||m.state==="alert"){m.state="chase";m.alert=1}
     if(m.state==="windup"&&combo===3){m.state="recover";m.timer=1.3}

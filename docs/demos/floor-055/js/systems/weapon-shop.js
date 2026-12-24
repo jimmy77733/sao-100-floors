@@ -43,14 +43,14 @@ function load() {
     if (raw) {
       const p = JSON.parse(raw);
       const owned = Array.isArray(p.ownedWeapons)
-        ? p.ownedWeapons.filter(id => WEAPONS.some(w => w.id === id)) : [];
+        ? [...new Set(p.ownedWeapons.filter(id => WEAPONS.some(w => w.id === id)))] : [];
       if (!owned.includes("standard-sword")) owned.unshift("standard-sword");
       state = { ownedWeapons: owned,
         equippedWeapon: owned.includes(p.equippedWeapon) ? p.equippedWeapon : "standard-sword" };
     }
   } catch (e) { /* 存檔損壞用預設，不擋遊戲 */ }
 }
-function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {} }
+function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) { /* 儲存空間不足/隱私模式：略過，不擋遊戲 */ } }
 
 function bossLocked() {
   return !!(kernel.bossFightActive || kernel.bossState?.active ||
@@ -126,9 +126,12 @@ function frostTex() {
     g.globalAlpha = 1;
   });
 }
-/* 握柄纏繩：斜紋皮繩＋縫線 */
+const _texCache = {};
+/* 握柄纏繩：斜紋皮繩＋縫線（依顏色快取；各色組只用一種 repeat） */
 function wrapTex(base, line) {
-  return canvasTex(256, 256, g => {
+  const key = "wrap:" + base + "/" + line;
+  if (_texCache[key]) return _texCache[key];
+  return (_texCache[key] = canvasTex(256, 256, g => {
     g.fillStyle = base; g.fillRect(0, 0, 256, 256);
     g.lineWidth = 13;
     for (let i = -8; i < 16; i++) {
@@ -142,10 +145,12 @@ function wrapTex(base, line) {
     for (let i = -8; i < 16; i++) {
       g.beginPath(); g.moveTo(i * 32 + 16, 266); g.lineTo(i * 32 + 144, -10); g.stroke();
     }
-  });
+  }));
 }
 /* 刃面刻紋：血槽兩側細刻線＋符文點（透明底） */
 function engraveTex(color) {
+  const key = "engrave:" + color;
+  if (_texCache[key]) return _texCache[key];
   const R = rng(550960);
   const t = canvasTex(128, 512, g => {
     g.clearRect(0, 0, 128, 512);
@@ -163,7 +168,7 @@ function engraveTex(color) {
     }
   });
   t.wrapS = t.wrapT = T().ClampToEdgeWrapping;
-  return t;
+  return (_texCache[key] = t);
 }
 function stdMat(o) { return new (T()).MeshStandardMaterial(o); }
 function mesh(geo, mat, x, y, z, rx, ry, rz) {
@@ -277,16 +282,16 @@ function buildHammer(kind) {
         -.19 + i * .047 + (R() - .5) * .02, 1.062 + R() * .012, (R() - .5) * .16);
       s.scale.y = .38; g.add(s);
     }
+    const iceMat = stdMat({ color: 0xcfeaf8, roughness: .18, metalness: .05,
+      emissive: 0x1c4a63, emissiveIntensity: .35 });
     for (let i = 0; i < 7; i++) { // 冰錐垂在錘頭下緣
       const len = .05 + R() * .07;
-      g.add(mesh(new (T()).ConeGeometry(.011 + R() * .007, len, 12),
-        stdMat({ color: 0xcfeaf8, roughness: .18, metalness: .05,
-          emissive: 0x1c4a63, emissiveIntensity: .35 }),
+      g.add(mesh(new (T()).ConeGeometry(.011 + R() * .007, len, 12), iceMat,
         -.18 + i * .06 + (R() - .5) * .02, .775 - len / 2, .10 + (R() - .5) * .08, Math.PI));
     }
+    const crystalMat = stdMat({ color: 0xeaf6ff, roughness: .22, emissive: 0x2a5a78, emissiveIntensity: .4 });
     for (let i = 0; i < 6; i++) // 霜晶簇
-      g.add(mesh(new (T()).IcosahedronGeometry(.014 + R() * .012, 0),
-        stdMat({ color: 0xeaf6ff, roughness: .22, emissive: 0x2a5a78, emissiveIntensity: .4 }),
+      g.add(mesh(new (T()).IcosahedronGeometry(.014 + R() * .012, 0), crystalMat,
         -.16 + R() * .32, 1.05 + R() * .03, .12 + (R() - .5) * .05, R() * 3, R() * 3));
   }
   return g;
@@ -356,7 +361,7 @@ function applyEquipped() {
     bonus: w.bonus, safeZoneMul: w.safeZoneMul || 1 };
   if (kernel.trail) {
     kernel.trail.material.uniforms.uCol.value.set(w.trail);
-    kernel.trail.scale.setScalar(w.rangeMul);
+    kernel.trail.scale.setScalar(w.rangeMul); // trail 掛 scene 根節點、loop 每幀 position 設玩家位置，縮放只改環半徑不偏移
   }
   if (chip) chip.textContent = "武器 · " + w.name;
 }
@@ -381,6 +386,7 @@ function buy(id) {
   }
   p.col -= w.price;
   state.ownedWeapons.push(id); save();
+  kernel.persistCol?.(); // 扣款同步寫入 sao055-expansion-v1，重整不免費
   kernel.refreshHUD?.(); kernel.sfx?.("chime");
   kernel.toast("購買完成 · " + w.name, `-${w.price.toLocaleString("en-US")} 柯爾 · 鍛造師 ${w.smith}`, 3.2);
   equip(id, true);

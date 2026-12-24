@@ -46,7 +46,7 @@ function state(){
   const st = kernel.expState || (kernel.expState = {});
   if(!Array.isArray(st.ownedWeapons)) st.ownedWeapons = [];
   if(!st.ownedWeapons.includes("watch-sword")) st.ownedWeapons.unshift("watch-sword");
-  st.ownedWeapons = st.ownedWeapons.filter(id => WEAPONS56.some(w => w.id === id));
+  st.ownedWeapons = [...new Set(st.ownedWeapons)].filter(id => WEAPONS56.some(w => w.id === id));
   if(!st.ownedWeapons.includes(st.equippedWeapon)) st.equippedWeapon = "watch-sword";
   return st;
 }
@@ -173,8 +173,9 @@ const MAT = {
     map: wrapTex(key,base,dark,light), roughness:.88, metalness:0,
     bumpMap: wrapTex(key,base,dark,light), bumpScale:1.2 }),
   gem: color => new kernel.THREE.MeshPhysicalMaterial({
-    color, roughness:.08, metalness:.1, transmission:.55, thickness:.06, ior:1.6,
-    emissive:color, emissiveIntensity:.38, flatShading:true, envMapIntensity:1.4 }),
+    color, roughness:.08, metalness:.1, transparent:true, opacity:.82,
+    clearcoat:1, clearcoatRoughness:.08,
+    emissive:color, emissiveIntensity:.38, flatShading:true, envMapIntensity:1.8 }),
 };
 function part(geo, mat, x,y,z, o){
   o = o||{};
@@ -229,7 +230,7 @@ function buildDagger(){
   g.add(part(kernel.CYL(.02,.023,.15,24),
     MAT.wrap("w56-wrap-teal","#1e4a3c","#123028","#3f9a7c"), 0,-.125,0));
   [-.055,-.195].forEach(y=>g.add(part(TORH(.0245,.006), MAT.copper(), 0,y,0, {rx:Math.PI/2})));
-  /* 柄頭：高分段寶石（transmission）＋銅爪鑲座 */
+  /* 柄頭：高分段寶石（clearcoat）＋銅爪鑲座 */
   g.add(part(kernel.CYL(.016,.026,.03,24), MAT.copper(), 0,-.212,0));
   g.add(part(new kernel.THREE.OctahedronGeometry(.032,1), MAT.gem(0x2fb8c9),
     0,-.252,0, {sy:1.35}));
@@ -292,7 +293,7 @@ function buildGreatsword(){
   g.add(part(kernel.CYL(.028,.032,.34,28),
     MAT.wrap("w56-wrap-crimson","#6e1c22","#420e12","#b04048"), 0,-.21,0));
   [-.05,-.37].forEach(y=>g.add(part(TORH(.033,.006), MAT.copper(), 0,y,0, {rx:Math.PI/2})));
-  /* 門閂柄頭：倒角銅塊＋刻環＋大寶石（transmission）＋爪鑲 */
+  /* 門閂柄頭：倒角銅塊＋刻環＋大寶石（clearcoat）＋爪鑲 */
   g.add(part(kernel.RB(.11,.09,.07,.016), MAT.copper(), 0,-.42,0));
   g.add(part(TORH(.042,.005), MAT.brass(), 0,-.42,.037));
   g.add(part(new kernel.THREE.OctahedronGeometry(.036,1), MAT.gem(0xffa63e),

@@ -51,7 +51,7 @@ function load() {
   } catch (e) { /* 存檔損壞退回起始武器，不擋遊戲 */ }
 }
 function save() {
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) { /* localStorage 不可用（隱私模式/配額）時略過，不擋遊戲 */ }
 }
 
 const current = () => byId(state.equipped);
@@ -361,6 +361,7 @@ function equip(id) {
 }
 function buy(id) {
   const w = byId(id);
+  if (bossLocked()) { kernel.toast('Boss 戰中不可購買武器', 'WEAPON LOCK', 2400); return; }
   if (state.owned.includes(id)) { equip(id); return; }
   if (kernel.player.col < w.price) {
     kernel.toast('Col 不足（' + w.name + ' ' + w.price.toLocaleString() + ' Col，持有 ' +
@@ -369,6 +370,7 @@ function buy(id) {
   }
   kernel.player.col -= w.price;
   grant(id, true);
+  if (kernel.saveExpansion) kernel.saveExpansion(); // 扣款同步寫回 expansion 存檔（col），重整不免費拿
   kernel.updateHUD();
   if (kernel.Snd?.coin) kernel.Snd.coin();
   equip(id); // 購買後直接裝備，toast 顯示已裝備
@@ -413,6 +415,5 @@ export function register(context) {
 
 export async function init(context) {
   kernel = context;
-  load();
-  save(); // 舊存檔補起始武器後寫回
+  load(); // 不無條件 save：首次造訪不寫 localStorage，購買/裝備時才寫
 }
