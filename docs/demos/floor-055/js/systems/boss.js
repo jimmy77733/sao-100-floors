@@ -648,6 +648,10 @@ function useBellows(b) {
     kernel.toast("冷風灌入爐心", "核心冷卻變慢，弱點窗口延長。", 2.6);
   } else if (eff.forceVent && B.active) {
     B.overheated = false; B.overheatT = 0;
+    /* 過熱拉風箱順手清熔雨紅圈（含下落中熔鐵）；須在 startVent 前清，
+       否則 clearTelegraphs 會一併藏掉排氣剛顯示的鐵砧安全圈，
+       rainSafeT 歸零也避免舊計時提早藏掉排氣安全圈。 */
+    clearTelegraphs();
     startVent();
     kernel.toast("風箱壓制", "冷風逼君主提前排氣——站進鐵砧安全圈！", 3);
   } else if (B.active) {
@@ -798,6 +802,9 @@ function enterBoss() {
 }
 
 function leaveBoss(reason) {
+  /* 出口等君主倒下（dead）且演出結束才開放：未倒下/演出中一律不離場，
+     避免擊殺鏡頭跳過或結束後、結算完成前按 E 被算成撤退重置君主。 */
+  if (B.state !== "dead" || kernel.bossPolish.isCinematic()) return;
   const p = kernel.player;
   kernel.bossPolish.finishCinematic();
   resetBoss();
@@ -856,7 +863,8 @@ function startVictory() {
     kernel.bossPolish.celebrate(B);
     setTimeout(() => ui.congrats.classList.remove("on"), 6500);
   }, 2500);
-  setTimeout(() => { gateTarget = 1; }, 2400);
+  /* 封門等君主倒下（dying -> dead）才開，見 updateBossAI；不用固定計時，
+     避免慢動作/跳過鏡頭造成門先開、出口卻被算成撤退。 */
   kernel.setObjective("君主討伐完成！回塔門向妮雅銷名——總部公告與商隊夜路都等著這個消息。");
   setTimeout(() => kernel.toast("血盟騎士團總部公告",
     "55 層守層 Boss「裂谷鑄鐵君主」討伐完成。格朗札姆⇄帕尼補給線夜間通行恢復。", 5), 2600);
@@ -1121,6 +1129,7 @@ function updateBossAI(t, dt) {
     rig.g.position.y = A.y - (2.4 - Math.max(0, B.t)) * 0.55;
     if (B.t <= 0) {
       B.state = "dead"; rig.g.visible = false;
+      gateTarget = 1; /* 君主倒下才開放出口 */
       kernel.burst(B.x, A.y + 3.6, B.z, 220, 0xbfe6fa, 12, 7);
       kernel.sfx("shatter");
       ui.bar.style.display = "none";
@@ -1586,9 +1595,12 @@ function bossFindInteract(orig) {
     const p = kernel.player;
     if (inArena() && Math.abs(p.pos.y - A.y) < 1.8) { /* 互動點 |Δy|<1.8 */
       const gateX = A.x - A.wallR + 3.2;
-      if (dist2(p.pos.x, p.pos.z, gateX, A.z) < 4.4)
-        return { label: B.state === "dead" ? "回塔門向妮雅銷名" : "撤離競技場（重置君主）",
-          fn: () => leaveBoss(B.state === "dead" ? "victory" : "retreat"), dist: 1 };
+      /* 出口互動只在君主倒下（dead）且演出結束後出現；未倒下不給撤退，
+         避免鏡頭結束後按 E 誤觸撤退（leaveBoss 另有同條件守衛）。 */
+      if (B.state === "dead" && !kernel.bossPolish.isCinematic() &&
+          dist2(p.pos.x, p.pos.z, gateX, A.z) < 4.4)
+        return { label: "回塔門向妮雅銷名",
+          fn: () => leaveBoss("victory"), dist: 1 };
       for (const b of bellows)
         if (dist2(p.pos.x, p.pos.z, b.x, b.z) < 5.2)
           return { label: b.cd > 0 ? `巨型風箱（冷卻 ${Math.ceil(b.cd)}s）` : "拉動風箱 · 冷卻爐心",
