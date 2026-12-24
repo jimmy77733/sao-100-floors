@@ -40,7 +40,7 @@ function initSharedSfx56() {
       getContext: () => kernel.AU.ctx,
       getDestination: () => kernel.AU.master,
       isEnabled: () => kernel.AU.on,
-      getVolume: () => (kernel.AudioSys ? kernel.AudioSys.volume : 1),
+      getVolume: () => 1, // 主音量由 AudioSys master gain 統一控制（AU.master 已串入），避免滑桿倍率乘兩次
     });
     kernel.sharedSfx = sharedSfx56;
     sharedSfx56.preload();
