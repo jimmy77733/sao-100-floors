@@ -108,21 +108,27 @@ export async function init(context){
    const mod=await import('../../../../shared/aincrad-ui/menu.js');
    const sheet=document.getElementById('ac-sheet'); if(!sheet)return;
    menu=mod.createMenu(sheet,TABS,'047');
-   const open=(id='profile')=>{menu.render({id,info:'探索模式',html:pages(id)});if(!sheet.open)sheet.showModal();kernel.sharedMenuOpen=true;kernel.uiPanelOpen=true;};
-   const close=()=>{if(sheet.open)sheet.close();kernel.sharedMenuOpen=false;if(!document.querySelector('#expPanel')||document.querySelector('#expPanel').style.display!=='block')kernel.uiPanelOpen=false;};
+   const open=(id='profile')=>{if(kernel.dlgState||kernel.choiceEl)return; /* 對話中不疊選單 */
+     if(kernel.exploreOpen&&kernel.toggleExplore)kernel.toggleExplore(false); /* 單一選單狀態，不堆疊 */
+     if(kernel.loreOpen&&kernel.toggleLore)kernel.toggleLore(false);
+     menu.render({id,info:'探索模式',html:pages(id)});if(!sheet.open)sheet.showModal();kernel.sharedMenuOpen=true;kernel.uiPanelOpen=true;};
+   const close=()=>{if(sheet.open)sheet.close();kernel.sharedMenuOpen=false;kernel.uiPanelOpen=!!kernel.exploreOpen;
+     if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();};
    kernel.openSharedMenu=open;kernel.closeSharedMenu=close;
    sheet.addEventListener('click',e=>{const a=e.target.closest('[data-action]')?.dataset.action;if(!a)return;
      if(a==='close'||a==='back')close();
      else if(a.startsWith('weapon-')){if(kernel.weaponShop?.equip(a.slice(7)))open('storage');}
      else if(TABS[a])open(a);
      else if(a.startsWith('skill-')){close();attack();}});
-   sheet.addEventListener('close',()=>{kernel.sharedMenuOpen=false;kernel.uiPanelOpen=false;});
+   sheet.addEventListener('close',()=>{kernel.sharedMenuOpen=false;kernel.uiPanelOpen=!!kernel.exploreOpen;
+     if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();});
    const btn=document.createElement('button');btn.id='ac-menu-btn';btn.type='button';
    btn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>選單</span>';
    btn.setAttribute('aria-label','開啟角色選單');
    btn.addEventListener('click',()=>{open('profile');btn.blur();});document.body.appendChild(btn);
    addEventListener('keydown',e=>{
      const t=e.target; if(t&&(t.isContentEditable||t.closest?.('input,textarea,select')))return;
+     if(!kernel.started)return; /* 開始前不開選單 */
      if(e.code==='KeyI'){e.preventDefault();sheet.open?close():open('profile');}
      if(e.code==='KeyJ'&&e.shiftKey){e.preventDefault();sheet.open?close():open('journal');}
    });
