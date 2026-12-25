@@ -254,8 +254,8 @@ function updatePrompts(){
       kernel.SFX.ui();
     }};
   }
-  if(!p&&dist(-2,5.5)<3.4&&nearGround){
-    p={txt:"讀帕尼村公告與樓層誌",target:new kernel.V3(-2,1.8,5.5),fn(){
+  if(!p&&dist(-2,10.5)<3.4&&nearGround){
+    p={txt:"讀帕尼村公告與樓層誌",target:new kernel.V3(-2,1.8,10.5),fn(){
       kernel.P.atkBuffered=false;kernel.P.jumpPrep=0;
       kernel.$("lore").classList.add("on");kernel.SFX.ui();
     }};
