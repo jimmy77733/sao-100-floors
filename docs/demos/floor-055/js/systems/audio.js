@@ -460,8 +460,8 @@ function setVoiceOn(on){ voiceOn=!!on; if(!voiceOn)stopVoice(); save(); updateSt
 let panel=null,statusEl=null;
 function buildPanel(){
 if(panel||typeof document==="undefined")return;
-panel=document.createElement("div");
-panel.style.cssText="position:fixed;right:10px;bottom:10px;z-index:60;display:flex;gap:8px;align-items:center;background:rgba(10,16,28,.72);color:#e8f2ff;padding:6px 10px;border-radius:10px;font:12px system-ui;backdrop-filter:blur(4px)";
+panel=document.createElement("div");panel.id="saoAudPanel";
+panel.style.cssText="position:fixed;right:16px;bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:29;display:flex;gap:8px;align-items:center;background:rgba(10,16,28,.72);color:#e8f2ff;padding:6px 10px;border-radius:10px;font:12px system-ui;backdrop-filter:blur(4px)";
 panel.innerHTML='<span id="saoAudStatus">🔊</span>'+
 '<label>音量 <input id="saoAudVol" type="range" min="0" max="100" value="'+Math.round(volume*100)+'" style="width:70px;vertical-align:middle"></label>'+
 '<button id="saoAudVoice" style="background:none;border:1px solid #5b7aa6;color:#e8f2ff;border-radius:6px;padding:2px 8px;cursor:pointer"></button>';

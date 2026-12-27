@@ -612,6 +612,13 @@ function poseChar(ch,t,dt,p){
     ch.armL.sh.rotation.set(-.42,0,-.2);ch.armL.el.rotation.x=-.55;
     ch.torso.rotation.x=-.05;
   }
+  if(p.lie){ // 躺臥（2026-12-27 家具互動）：雙臂放身側、腿伸直、呼吸放慢
+    ch.armR.sh.rotation.set(.06+br*.02,0,.16);ch.armR.el.rotation.x=-.18;
+    ch.armL.sh.rotation.set(.06-br*.02,0,-.16);ch.armL.el.rotation.x=-.18;
+    ch.legL.hp.rotation.x=-.03;ch.legR.hp.rotation.x=.03;
+    ch.legL.kn.rotation.x=.06;ch.legR.kn.rotation.x=.08;
+    ch.torso.rotation.x=br*.015;ch.head.rotation.x=.1;
+  }
 }
 
 /** 先註冊函數（等同原單檔閉包的函數提升），main 組裝時最先呼叫。 */

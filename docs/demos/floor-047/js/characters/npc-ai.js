@@ -155,7 +155,7 @@ function updateNPCs(t,dt){
       for(const o of kernel.npcs){if(o===n)continue;
         const e=_othersPool[_oi]||(_othersPool[_oi]={x:0,z:0,r:.34});_oi++;
         e.x=o.pos.x;e.z=o.pos.z;e.r=.34;_others.push(e)}
-      kernel.resolveCollisions(n.pos,.34,_others,kernel.groundH(n.pos.x,n.pos.z));
+      kernel.resolveCollisions(n.pos,.34,_others,n._supY!==undefined?n._supY:kernel.groundH(n.pos.x,n.pos.z));
     }
     // 卡住偵測：想走卻沒移動就跳過路點並側移
     n.stuckT=(n.stuckT||0)+dt;
@@ -163,11 +163,15 @@ function updateNPCs(t,dt){
       if(n.lastPos&&n.speed>.55&&Math.hypot(n.pos.x-n.lastPos[0],n.pos.z-n.lastPos[1])<.22){
         n.wp++;n.pauseT=0;n.target=null;
         n.pos.x+=Math.cos(n.yaw)*1.1;n.pos.z-=Math.sin(n.yaw)*1.1;
-        kernel.resolveCollisions(n.pos,.34,null,kernel.groundH(n.pos.x,n.pos.z));
+        kernel.resolveCollisions(n.pos,.34,null,n._supY!==undefined?n._supY:kernel.groundH(n.pos.x,n.pos.z));
       }
       n.lastPos=[n.pos.x,n.pos.z];n.stuckT=0;
     }
-    const gy=kernel.groundH(n.pos.x,n.pos.z);
+    // NPC 支撐高度含戶外平台/樓板（2026-12-27）：走上轉移門階/花床階不埋腿，高度平滑貼合
+    const supY=kernel.floorSupport?kernel.floorSupport(n.pos.x,n.pos.z,
+      n._supY!==undefined?n._supY:kernel.groundH(n.pos.x,n.pos.z)):kernel.groundH(n.pos.x,n.pos.z);
+    n._supY=n._supY===undefined?supY:kernel.damp(n._supY,supY,12,dt);
+    const gy=n._supY;
     n.ch.root.position.set(n.pos.x,gy,n.pos.z);
     n.ch.root.rotation.y=n.yaw;
     kernel.poseChar(n.ch,t,dt,{speed:n.sitting?0:n.speed,action,actionT:t,lookYaw,lookPitch,

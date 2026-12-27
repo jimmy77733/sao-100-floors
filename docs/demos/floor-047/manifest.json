@@ -38,7 +38,7 @@
       "file": "js/world/materials.js",
       "title": "材質庫",
       "desc": "全場共用材質定義",
-      "lines": 48,
+      "lines": 52,
       "from": 557,
       "to": 578
     },
@@ -54,7 +54,7 @@
       "file": "js/systems/collision.js",
       "title": "碰撞系統",
       "desc": "全場碰撞與滑移解算",
-      "lines": 63,
+      "lines": 88,
       "from": 674,
       "to": 705
     },
@@ -78,7 +78,7 @@
       "file": "js/world/terrain.js",
       "title": "地形與道路",
       "desc": "地形網格、道路與廣場",
-      "lines": 117,
+      "lines": 123,
       "from": 773,
       "to": 860
     },
@@ -86,7 +86,7 @@
       "file": "js/world/buildings.js",
       "title": "建築與街道家具",
       "desc": "建築零件、攤位、燈柱等",
-      "lines": 365,
+      "lines": 508,
       "from": 862,
       "to": 1162
     },
@@ -94,7 +94,7 @@
       "file": "js/world/landmarks.js",
       "title": "地標建築",
       "desc": "噴泉、轉移門、教堂、旅館、回憶之丘花床",
-      "lines": 557,
+      "lines": 695,
       "from": 1178,
       "to": 1609
     },
@@ -142,7 +142,7 @@
       "file": "js/characters/hair.js",
       "title": "髮型",
       "desc": "髮蓋、冠部髮束、瀏海、動態長髮/雙馬尾",
-      "lines": 333,
+      "lines": 340,
       "from": 2521,
       "to": 2580
     },
@@ -158,7 +158,7 @@
       "file": "js/characters/figure-builder.js",
       "title": "人物組裝與姿勢",
       "desc": "身體零件、組裝、程序化姿勢與次級擺動",
-      "lines": 624,
+      "lines": 634,
       "from": 3201,
       "to": 3664
     },
@@ -206,7 +206,7 @@
       "file": "js/ui/hud.js",
       "title": "HUD 與對話介面",
       "desc": "名牌、泡泡、傷害數字、對話",
-      "lines": 122,
+      "lines": 181,
       "from": 4303,
       "to": 4369
     },
@@ -230,7 +230,7 @@
       "file": "js/systems/interaction.js",
       "title": "互動系統",
       "desc": "互動點、護送任務、靈魂之花事件",
-      "lines": 173,
+      "lines": 191,
       "from": 4514,
       "to": 4643
     },
@@ -238,7 +238,7 @@
       "file": "js/characters/npc-ai.js",
       "title": "NPC 智能",
       "desc": "NPC 作息、移動與對話智能",
-      "lines": 215,
+      "lines": 247,
       "from": 4649,
       "to": 4669
     },
@@ -254,7 +254,7 @@
       "file": "js/systems/input.js",
       "title": "輸入與相機",
       "desc": "鍵盤、滑鼠、手機搖桿（修復版）與相機",
-      "lines": 261,
+      "lines": 293,
       "from": 4970,
       "to": 5148
     },
@@ -270,7 +270,7 @@
       "file": "js/systems/movement.js",
       "title": "玩家更新",
       "desc": "移動、跳躍、空中衝刺、戰鬥",
-      "lines": 168,
+      "lines": 188,
       "from": 5231,
       "to": 5232
     },
@@ -294,7 +294,7 @@
       "file": "js/systems/loop.js",
       "title": "主迴圈",
       "desc": "每幀更新與驗收掛鉤 window.__state 等",
-      "lines": 167,
+      "lines": 196,
       "from": 5645,
       "to": 5752
     },
@@ -305,6 +305,12 @@
       "lines": 46,
       "from": 5755,
       "to": 5756
+    },
+    {
+      "file": "js/systems/weapon-shop.js",
+      "title": "花冠工坊武器櫃",
+      "desc": "本層武器目錄/購買/裝備切換/程序化外觀/戰鬥倍率",
+      "lines": 429
     }
   ],
   "css": [
@@ -316,7 +322,7 @@
     {
       "file": "css/hud.css",
       "desc": "SAO 風 HUD",
-      "lines": 31
+      "lines": 52
     },
     {
       "file": "css/dialogue.css",

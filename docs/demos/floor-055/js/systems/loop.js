@@ -40,6 +40,23 @@ function updatePlayer(t,dt){
     }
     return;
   }
+  /* 家具姿勢（躺床/坐椅）：凍結位移與碰撞，移動鍵/跳躍結束姿勢 */
+  if(kernel.furniturePose){
+    var _mv=kernel.keys.KeyW||kernel.keys.KeyA||kernel.keys.KeyS||kernel.keys.KeyD||
+      kernel.keys.ArrowUp||kernel.keys.ArrowDown||kernel.keys.ArrowLeft||kernel.keys.ArrowRight||
+      kernel.keys.Space||Math.hypot(kernel.joyVec.x,kernel.joyVec.y)>0.35;
+    if(_mv&&kernel.furniturePose.t>0.35){kernel.endFurniturePose();}
+    else{
+      if(kernel.updateFurniture)kernel.updateFurniture(dt);
+      p.vel.set(0,0,0);p.speedNow=0;p.grounded=true;
+      kernel.pc.mode=kernel.furniturePose.kind==="bed"?"lie":"sit";
+      kernel.pc.speed=0;kernel.pc.yaw=p.yaw;
+      kernel.pc.g.position.copy(p.pos);
+      kernel.pc.g.rotation.x=kernel.furniturePose.kind==="bed"?-1.32:0;
+      kernel.animateChar(kernel.pc,t,dt);
+      return;
+    }
+  }
   var ix=0,iz=0;
   if(!kernel.dlgNPC&&!kernel.panelOpen){
     if(kernel.keys.KeyW||kernel.keys.ArrowUp)iz+=1;
@@ -73,6 +90,8 @@ function updatePlayer(t,dt){
     var bestD=6,best=null;
     kernel.monsters.forEach(function(m){if(m.dead>0)return;
       var d=Math.hypot(m.x-p.pos.x,m.z-p.pos.z);if(d<bestD){bestD=d;best=m;}});
+    (kernel.dummies||[]).forEach(function(dm){ /* 假人軟鎖定：只轉向不位移 */
+      var d=Math.hypot(dm.x-p.pos.x,dm.z-p.pos.z);if(d<bestD){bestD=d;best=dm;}});
     if(kernel.dragon.dead<=0&&Math.hypot(kernel.dragon.x-p.pos.x,kernel.dragon.z-p.pos.z)<10)best=kernel.dragon;
     if(best)p.yaw=kernel.angLerp(p.yaw,Math.atan2(best.x-p.pos.x,best.z-p.pos.z),dt*10);
   }

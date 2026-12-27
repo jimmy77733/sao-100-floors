@@ -207,6 +207,8 @@ export async function init(context) {
     [-2.5,2.5].forEach(function(px){kernel.box("darkWood",px,FY+0.39,cz-1.2,0.2,0.78,1.5);});
     kernel.box("cream",0,FY+0.9,cz-1.2,4.6,0.05,1.2,{nouv:1});
     kernel.solid(0,cz-1.2,5.7,1.8,FY,FY+0.95);
+    if(kernel.addFurniture)kernel.addFurniture("item",0,FY,cz-1.2,0,"會議長桌物品",
+      {desc:"長桌上攤著樓層地圖與巡邏排班表，紅筆圈了西山。"});
     [-2.2,-1.1,0,1.1,2.2].forEach(function(px){
       kernel.box("darkWood",px,FY+0.48,cz-2.45,0.55,0.1,0.55);
       kernel.box("darkWood",px,FY+0.95,cz-2.72,0.55,1.05,0.1);});
@@ -231,7 +233,9 @@ export async function init(context) {
       kernel.box("darkWood",px,GY+1.05,cz-4.55,2.6,2.1,0.42);
       [0.45,1.15,1.85].forEach(function(yy){
         kernel.box("wood",px,GY+yy,cz-4.5,2.5,0.09,0.5);});
-      kernel.solid(px,cz-4.55,2.7,0.6,GY,GY+2.2);});
+      kernel.solid(px,cz-4.55,2.7,0.6,GY,GY+2.2);
+      if(kernel.addFurniture)kernel.addFurniture("cabinet",px,GY,cz-4.55,0,"迴廊書架",
+        {desc:"書架上是歷屆攻略會議紀錄與騎士名冊。"});});
     kernel.box("wood",-3.4,GY+0.74,cz-3.05,2.2,0.12,1.0);
     kernel.box("cream",-3.4,GY+0.84,cz-3.05,1.8,0.05,0.8,{nouv:1});
     kernel.solid(-3.4,cz-3.05,2.3,1.1,GY,GY+0.9);
@@ -311,6 +315,8 @@ export async function init(context) {
       [-2.9,2.9].forEach(function(o){kernel.box("darkWood",x+o,0.46,cz+0.6,0.2,0.92,1.8);});
       kernel.box("cream",x,1.04,cz+0.6,5.4,0.05,1.4,{nouv:1});
       kernel.solid(x,cz+0.6,6.5,2.1,0,1.1);
+      if(kernel.addFurniture)kernel.addFurniture("item",x,0,cz+0.6,0,"會議桌物品",
+        {desc:"桌上有茶杯與寫滿字的白板筆記。"});
       [-2.4,-1.2,0,1.2,2.4].forEach(function(o){
         kernel.box("darkWood",x+o,0.55,cz-0.85,0.55,0.1,0.55);
         kernel.box("darkWood",x+o,0.55,cz+2.05,0.55,0.1,0.55);});
@@ -322,7 +328,8 @@ export async function init(context) {
         kernel.box("cream",x+o,1.82,cz-1.9,2.18,0.2,1.03);
         kernel.box("canvas",x+o+0.32,1.96,cz-1.9,1.5,0.12,0.99);
         [-1.08,1.08].forEach(function(po){kernel.box("darkWood",x+o+po,1.05,cz-1.9,0.12,2.1,1.1);});
-        kernel.solid(x+o,cz-1.9,2.3,1.15,0,1.0);});
+        kernel.solid(x+o,cz-1.9,2.3,1.15,0,1.0);
+        if(kernel.addFurniture)kernel.addFurniture("bed",x+o,0,cz-1.9,Math.PI/2,"騎士宿舍床",{topY:0.95});});
       kernel.box("wood",x-3.4,0.92,cz+2.6,2.4,0.12,1.1);
       kernel.solid(x-3.4,cz+2.6,2.5,1.2,0,1.0);
     }
@@ -337,10 +344,13 @@ export async function init(context) {
     kernel.box("darkWood",shelfX,LY+1.1,loftBack+0.35,3.4,2.2,0.42);
     [0.5,1.25,2.0].forEach(function(yy){kernel.box("wood",shelfX,LY+yy,loftBack+0.4,3.3,0.09,0.5);});
     kernel.solid(shelfX,loftBack+0.35,3.5,0.6,LY,LY+2.3);
+    if(kernel.addFurniture)kernel.addFurniture("cabinet",shelfX,LY,loftBack+0.35,0,"閣樓書架",
+      {desc:"閣樓書架放著備用斗篷與舊地圖。"});
     kernel.box("darkWood",x+s*1.8,LY+0.22,loftBack+0.85,2.3,0.44,1.15);
     kernel.box("cream",x+s*1.8,LY+0.52,loftBack+0.85,2.18,0.2,1.03);
     kernel.box(s<0?"canvas":"red",x+s*2.12,LY+0.66,loftBack+0.85,1.5,0.12,0.99);
     kernel.solid(x+s*1.8,loftBack+0.85,2.3,1.15,LY,LY+0.85);
+    if(kernel.addFurniture)kernel.addFurniture("bed",x+s*1.8,LY,loftBack+0.85,Math.PI/2,"閣樓床",{topY:LY+0.72});
     kernel.sph("lampGlow",x,LY+2.6,cz-1.6,0.22,{sy:1.25});
     kernel.xInteriors.push({name:name,x:x,z:cz+1,w:12.4,d:8.4,h:10,
       doorX:doorX,doorZ:cz+5.3,floors:2,loftY:LY});
