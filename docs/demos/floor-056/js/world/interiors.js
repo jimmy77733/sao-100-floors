@@ -477,7 +477,7 @@ function updateDoor(b, dt){
   if((prev<.12 && d.open>=.12) || (prev>.88 && d.open<=.88)){
     if(kernel.P && Math.hypot(kernel.P.pos.x-d.cx, kernel.P.pos.z-d.cz)<13 && kernel.SFX) kernel.SFX.creak();
   }
-  const a = b.ry - d.open*1.92;   // 外開門：不擋室內樓梯與家具動線
+  const a = b.ry - d.open*2.75;   // 外開門：不擋室內樓梯與家具動線
   d.group.rotation.y = a;
   d.collider.x1 = d.hinge.x; d.collider.z1 = d.hinge.z;
   d.collider.x2 = d.hinge.x + Math.cos(a)*1.44;
