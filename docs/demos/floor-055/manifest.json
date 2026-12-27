@@ -275,6 +275,12 @@
       "title": "技能共用攻擊特效",
       "desc": "1/2/3分流第3段冷卻5秒；動態import shared/sword-trail+feel，失敗降級自製劍光/震屏；手機phone模式",
       "lines": 137
+    },
+    {
+      "file": "js/world/beautify-055.js",
+      "title": "精緻化共用資產",
+      "desc": "winter-christmas-pack 雪松/燈柱/火盆/雪堆/攤位、env_fountain 噴泉、castle_stone CC0 PBR 城牆、城門衛兵、紅旗風吹 shader；程序 fallback 先行、GLB 非同步升級、InstancedMesh 合批、LOD1/距離隱藏",
+      "lines": 469
     }
   ],
   "css": [

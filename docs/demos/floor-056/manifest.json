@@ -62,7 +62,7 @@
       "file": "js/world/materials.js",
       "title": "材質庫",
       "desc": "全場共用材質定義",
-      "lines": 59,
+      "lines": 90,
       "from": 776,
       "to": 779
     },
@@ -70,7 +70,7 @@
       "file": "js/world/geometry.js",
       "title": "幾何收集器",
       "desc": "倒角盒、岩石等幾何工具與依材質合併（壓 Draw Calls）",
-      "lines": 139,
+      "lines": 140,
       "from": 810,
       "to": 871
     },
@@ -142,7 +142,7 @@
       "file": "js/world/vegetation.js",
       "title": "植被散佈",
       "desc": "松樹、岩石、草叢、花、旗幟",
-      "lines": 208,
+      "lines": 213,
       "from": 2107,
       "to": 2119
     },
@@ -166,7 +166,7 @@
       "file": "js/characters/figure-atlas.js",
       "title": "人物材質圖集",
       "desc": "7.5 頭身人物的一張圖集八種材質",
-      "lines": 266,
+      "lines": 290,
       "from": 2727,
       "to": 2926
     },
@@ -174,7 +174,7 @@
       "file": "js/characters/face.js",
       "title": "臉部繪製",
       "desc": "虹膜、睫毛、眉毛、鼻影、嘴唇、腮紅的程序化臉",
-      "lines": 252,
+      "lines": 285,
       "from": 2937,
       "to": 3154
     },
@@ -182,7 +182,7 @@
       "file": "js/characters/head-hair.js",
       "title": "頭模與髮型",
       "desc": "雕塑頭模、髮蓋、分層髮束、鬍鬚、哨兵盔",
-      "lines": 372,
+      "lines": 373,
       "from": 3164,
       "to": 3463
     },
@@ -190,7 +190,7 @@
       "file": "js/characters/garments.js",
       "title": "服裝",
       "desc": "胸甲、罩袍、圍裙、長大衣等彩繪服裝與手腳靴",
-      "lines": 417,
+      "lines": 418,
       "from": 3476,
       "to": 3825
     },
@@ -302,7 +302,7 @@
       "file": "js/systems/dialogue.js",
       "title": "對話系統",
       "desc": "SAO 風對話泡泡、打字機、環境閒聊",
-      "lines": 334,
+      "lines": 341,
       "from": 5882,
       "to": 6148
     },
@@ -384,7 +384,7 @@
       "file": "js/world/labyrinth-entrance.js",
       "title": "迷宮塔入場視覺",
       "desc": "雙旗幟柱/火盆/地面紋章/低霧環，距離隱藏、無新增點光",
-      "lines": 127
+      "lines": 175
     },
     {
       "file": "js/systems/skill-vfx.js",

@@ -46,7 +46,7 @@
       "file": "js/world/geometry.js",
       "title": "幾何批次",
       "desc": "幾何合併批次（壓 Draw Calls）",
-      "lines": 156,
+      "lines": 162,
       "from": 582,
       "to": 656
     },
@@ -86,7 +86,7 @@
       "file": "js/world/buildings.js",
       "title": "建築與街道家具",
       "desc": "建築零件、攤位、燈柱等",
-      "lines": 508,
+      "lines": 556,
       "from": 862,
       "to": 1162
     },
@@ -110,7 +110,7 @@
       "file": "js/world/flower-sea.js",
       "title": "花海",
       "desc": "多花種 InstancedMesh 與風吹波浪",
-      "lines": 269,
+      "lines": 321,
       "from": 1823,
       "to": 1888
     },
@@ -238,7 +238,7 @@
       "file": "js/characters/npc-ai.js",
       "title": "NPC 智能",
       "desc": "NPC 作息、移動與對話智能",
-      "lines": 247,
+      "lines": 253,
       "from": 4649,
       "to": 4669
     },
@@ -317,6 +317,18 @@
       "title": "技能共用攻擊特效",
       "desc": "1/2/3分流第3段冷卻5秒；動態import shared/sword-trail+feel，失敗降級自製劍光/震屏；手機phone模式",
       "lines": 137
+    },
+    {
+      "file": "js/characters/npc-toon.js",
+      "title": "NPC 動畫風著色",
+      "desc": "anime-pilot 方法 shader 眼睛+三階 toon+骨骼節點合併（不碰 Boss）",
+      "lines": 216
+    },
+    {
+      "file": "js/world/beautify-047.js",
+      "title": "精緻化接線",
+      "desc": "合批接線 + env_tudor 遠景/env_fountain 粉白引用（CC BY-SA 署名見 README）",
+      "lines": 133
     }
   ],
   "css": [
@@ -333,7 +345,7 @@
     {
       "file": "css/dialogue.css",
       "desc": "提示、吐司、對話",
-      "lines": 22
+      "lines": 24
     },
     {
       "file": "css/touch.css",
@@ -343,7 +355,7 @@
     {
       "file": "css/intro.css",
       "desc": "開始畫面",
-      "lines": 34
+      "lines": 38
     }
   ]
 }

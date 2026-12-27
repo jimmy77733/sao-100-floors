@@ -11,6 +11,7 @@
 let kernel;
 let banners = [];   // {mesh, base, phase}
 let mist = null;    // {points, base, speeds}
+let fakeLight = null; // {pool, shaft, shards, baseY}
 
 function buildEntrance() {
   const x = -30, z = -136, base = 8.7;   // 與 story-places buildLabyrinth 一致
@@ -83,6 +84,31 @@ function buildEntrance() {
   points.frustumCulled = false;
   kernel.scene.add(points);
   mist = { points, base: baseArr, speeds, cx: x, cz: -121.5 };
+  /* 假光氛圍（2026-12-27 精緻化，無新 PointLight）：紋章地面光池
+     （additive 圓盤）＋封印門光柱（additive 錐）＋漂浮水晶碎片
+     （1 個 InstancedMesh），全靠 emissive/additive，遠距隱藏。 */
+  const pool = new kernel.THREE.Mesh(
+    new kernel.THREE.CircleGeometry(4.6, 28),
+    new kernel.THREE.MeshBasicMaterial({ color: 0x3fa8b8, transparent: true,
+      opacity: .16, blending: kernel.THREE.AdditiveBlending, depthWrite: false }));
+  pool.rotation.x = -Math.PI / 2;
+  pool.position.set(x, gy + .16, -121.5);
+  kernel.scene.add(pool);
+  const shaft = new kernel.THREE.Mesh(
+    new kernel.THREE.CylinderGeometry(1.1, 3.4, 9.5, 18, 1, true),
+    new kernel.THREE.MeshBasicMaterial({ color: 0x7fd4e8, transparent: true,
+      opacity: .07, blending: kernel.THREE.AdditiveBlending, depthWrite: false,
+      side: kernel.THREE.DoubleSide }));
+  shaft.position.set(x, gy + 4.9, -124.6);
+  kernel.scene.add(shaft);
+  const shards = new kernel.THREE.InstancedMesh(
+    new kernel.THREE.OctahedronGeometry(.17, 0), kernel.MAT.crystal, 10);
+  shards.castShadow = false;
+  kernel.scene.add(shards);
+  fakeLight = { pool, shaft, shards, cx: x, cy: gy, cz: -122.6,
+    m4: new kernel.THREE.Matrix4(), q: new kernel.THREE.Quaternion(),
+    e: new kernel.THREE.Euler(), v: new kernel.THREE.Vector3(),
+    sc: new kernel.THREE.Vector3(1, 1.7, 1) };
 }
 
 function updateLabyrinthGate(dt, time) {
@@ -100,6 +126,28 @@ function updateLabyrinthGate(dt, time) {
       p.setZ(j, Math.sin(time * 2.6 + b.phase + t * 4 + bx * 2) * .13 * t);
     }
     p.needsUpdate = true;
+  }
+  if (fakeLight) {
+    const vis = d2 < 10000;                 // 100m
+    fakeLight.pool.visible = fakeLight.shaft.visible =
+      fakeLight.shards.visible = vis;
+    if (vis) {
+      const pulse = .82 + Math.sin(time * 1.6) * .18;
+      fakeLight.pool.material.opacity = .16 * pulse;
+      fakeLight.shaft.material.opacity = .07 * pulse;
+      for (let i = 0; i < 10; i++) {
+        const a = time * .22 + i / 10 * kernel.TAU;
+        const r = 3.1 + Math.sin(time * .7 + i * 2.1) * .5;
+        fakeLight.e.set(time * .9 + i, a, 0);
+        fakeLight.q.setFromEuler(fakeLight.e);
+        fakeLight.m4.compose(fakeLight.v.set(
+          fakeLight.cx + Math.cos(a) * r,
+          fakeLight.cy + 1.1 + Math.sin(time * 1.3 + i * 1.7) * .55 + (i % 3) * .5,
+          fakeLight.cz + Math.sin(a) * r * .8), fakeLight.q, fakeLight.sc);
+        fakeLight.shards.setMatrixAt(i, fakeLight.m4);
+      }
+      fakeLight.shards.instanceMatrix.needsUpdate = true;
+    }
   }
   if (mist) {
     mist.points.visible = d2 < 4900;         // 70m

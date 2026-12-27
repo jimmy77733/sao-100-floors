@@ -172,6 +172,19 @@ js/ 下共 61 個 JS 檔，main.js 依序初始化 57 個模組。每個模組�
 
 接入程式在 `js/core/shared-modules.js`，全部動態 import + 失敗降級：共用模組不在時場景照常運作。
 
+## 共用資產署名（CC BY-SA 4.0）
+
+- `docs/shared/models/` 共用模型（公會任務佈告欄、Boss 房青銅雙開巨門、迷宮鍛鐵寶箱、多面體結晶、藥水結晶商人、情報遊俠、鍛造師瑪拉）：SAO 100 Floors 社群共創資產，CC BY-SA 4.0，原作者與 AI 協作標註見 `docs/shared/models/README.md`；本層以相對路徑引用、不複製檔案，改作相同方式分享。
+- 第 1 層 env 中世紀套組（`../floor-001/models/env/env_market_cart.glb`、`env_blacksmith_stall.glb`、`env_bench_planter.glb`，經 `../floor-001/env-model-loader.js` 載入）：第 1 層資產庫明文開放第 1～75 層複用，CC BY-SA 4.0；本層引用不複製，程序 fallback 先行、GLB 非同步升級。
+- 人物外觀方法參考 anime-pilot（MIT）之 shader 眼睛/toon 兩階著色/spring 擺動方法自寫實作，未使用其角色造型、徽章與參考圖。
+
+## 精緻化紀錄（2026-12-27）
+
+- NPC/主角：shader 眼睛（眨眼＋視角高光）、toon 兩階著色＋冷色有色陰影、spring 頭髮/衣物擺動；市集群眾加雙眼/後髮/衣襬與 spring 擺動。
+- 植被：松樹/草/花/葉卡統一風場 vertex 擺動（陣風相位）、花叢 instance 色票、草花密度提升。
+- 迷宮塔入口：地面假光池＋封印門光柱＋漂浮水晶碎片（additive/emissive，無新增 PointLight）。
+- 合批：靜態 bucket 跨 flush 依材質合併、共用/env GLB 依材質合併，draw calls 量測（headless SwiftShader、960×600、市集視角）見 PR 說明；真機 FPS 未確認。
+
 ## 已知限制
 
 - 完整三幕主線抉擇、信任值後果尚未開放（下一階段）。守門巨像 Boss 戰已開放（Demo 原創，非原作 Boss），真機手感/FPS 未確認。

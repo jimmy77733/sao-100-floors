@@ -320,13 +320,18 @@ function crowdPartGeo(kind) {
     [new T.CylinderGeometry(.075, .09, .62, 8), -.34, 1.16, 0, { rz: .16 }],
     [new T.CylinderGeometry(.075, .09, .62, 8), .34, 1.16, 0, { rz: -.16 }],
     [kernel.SPH(.075, 8, 6), -.39, .83, 0, {}],
-    [kernel.SPH(.075, 8, 6), .39, .83, 0, {}]]);
+    [kernel.SPH(.075, 8, 6), .39, .83, 0, {}],
+    [new T.CylinderGeometry(.30, .40, .55, 10, 1, true), 0, .62, -.04, { sz: .8 }]]); // 衣襬錐
   if (kind === "head") return merge([           // 頭+鼻（臉朝 +z）
     [kernel.SPH(.205, 13, 10), 0, 1.72, 0, { sy: 1.12 }],
     [kernel.SPH(.045, 7, 6), 0, 1.7, .2, {}]]);
-  return merge([                                // 髮帽：半球髮+帽簷（部分人）
+  if (kind === "eyes") return merge([           // 雙眼（深色小球，臉朝 +z）
+    [kernel.SPH(.028, 7, 6), -.072, 1.74, .185, { sz: .55 }],
+    [kernel.SPH(.028, 7, 6), .072, 1.74, .185, { sz: .55 }]]);
+  return merge([                                // 髮帽：半球髮+帽簷+後髮片
     [kernel.SPH(.225, 12, 8), 0, 1.8, -.02, { sy: .82 }],
-    [new T.CylinderGeometry(.3, .32, .045, 12), 0, 1.86, 0, {}]]);
+    [new T.CylinderGeometry(.3, .32, .045, 12), 0, 1.86, 0, {}],
+    [kernel.RB(.34, .42, .1, .04), 0, 1.58, -.17, { rx: .12 }]]);
 }
 function buildCrowd() {
   const T = kernel.THREE, R = kernel.mulberry(5623);
@@ -343,9 +348,11 @@ function buildCrowd() {
   const skins = [0xe8bf98, 0xd8a87e, 0xc99872, 0xf0cda8];
   const hairs = [0x2c2018, 0x4a3420, 0x6b4a2c, 0x8a8078, 0x3a3a42];
   const parts = {};
-  for (const kind of ["legs", "torso", "head", "hair"]) {
-    const im = new T.InstancedMesh(crowdPartGeo(kind),
-      new T.MeshStandardMaterial({ roughness: .9 }), folks.length);
+  for (const kind of ["legs", "torso", "head", "hair", "eyes"]) {
+    const mat = new T.MeshStandardMaterial(kind === "eyes"
+      ? { roughness: .35, color: 0x241812 } : { roughness: .9 });
+    if (kernel.toonify) kernel.toonify(mat, "crowd");
+    const im = new T.InstancedMesh(crowdPartGeo(kind), mat, folks.length);
     im.castShadow = kind !== "hair";
     im.instanceMatrix.setUsage(T.DynamicDrawUsage);
     parts[kind] = im;
@@ -385,7 +392,11 @@ function updateCrowd(time) {
     }
     const y = kernel.groundH(x, z);
     const s = f.hidden ? 0 : f.s;
-    crowd.e.set(0, yaw, swing);
+    /* spring 擺動：二階彈簧平滑 swing/bob，巡邏轉向時衣襬感過衝 */
+    if (f._sv == null) { f._sv = 0; f._sx = 0; }
+    f._sv += ((swing - f._sx) * 38 - f._sv * 6.4) * 0.016;
+    f._sx += f._sv * 0.016;
+    crowd.e.set(0, yaw, f._sx);
     crowd.q.setFromEuler(crowd.e);
     crowd.m4.compose(crowd.v.set(x, y + bob, z), crowd.q,
       crowd.sc.set(s, s, s));

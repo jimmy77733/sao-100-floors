@@ -38,16 +38,22 @@ function updateNPCs(t,dt){
   }
   for(const n of kernel.npcs){
     const dp=Math.hypot(kernel.player.pos.x-n.pos.x,kernel.player.pos.z-n.pos.z);
-    // 遠距降級（2026-12-23 人口填充效能）：>48m 隱藏+跳過姿勢、30-48m 關投影
+    // 遠距降級（2026-12-23 人口填充效能；2026-12-27 合批輪收緊）：
+    // >42m 隱藏+跳過姿勢、22-42m 關投影（陰影 pass 是 draw calls 大來源）
     if(n.id!=="rei"&&!n.talking){
-      if(dp>48){
+      if(dp>42){
         if(n.ch.root.visible){n.ch.root.visible=false;
           if(n.label)n.label.style.display="none";
           if(n.bubbleEl)n.bubbleEl.style.display="none";}
         continue;
       }
       if(!n.ch.root.visible)n.ch.root.visible=true;
-      const shadow=dp<30;
+      /* 遠距 LOD（2026-12-27）：>18m 用低模代理 1 mesh，近距切回完整模型 */
+      if(n._proxy&&n._detail){
+        const far=dp>18&&!n.talking;
+        if(n._proxy.visible!==far){n._proxy.visible=far;n._detail.visible=!far;}
+      }
+      const shadow=dp<22;
       if(n._shadowOn!==shadow){n._shadowOn=shadow;
         if(!n._meshes){n._meshes=[];n.ch.root.traverse(m=>{if(m.isMesh)n._meshes.push(m)})}
         for(const m of n._meshes)m.castShadow=shadow;}

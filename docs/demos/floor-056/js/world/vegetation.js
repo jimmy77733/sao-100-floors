@@ -81,6 +81,7 @@ function chunkedInstanced(geo,mat,items,shadow,quads){
     const im=new kernel.THREE.InstancedMesh(geo,mat,g.length);
     g.forEach((it,i)=>{im.setMatrixAt(i,it.m);if(it.c)im.setColorAt(i,it.c);});
     im.castShadow=!!shadow;im.receiveShadow=true;
+    im.onBeforeRender=()=>{if(kernel.windTime)kernel.windTime.value=performance.now()/1000};
     im.instanceMatrix.needsUpdate=true;
     kernel.scene.add(im);meshes.push(im);
   });
@@ -143,7 +144,7 @@ function scatterNature(){
     [kernel.PLANE(1.05,.72),0,.33,0,{ry:Math.PI/3}],
     [kernel.PLANE(.9,.6),0,.28,0,{ry:2*Math.PI/3}]]);
   const gm=[];guard=0;
-  while(gm.length<1500&&guard++<12000){const a=kernel.rr(0,kernel.TAU),r=Math.pow(kernel.rng(),.62)*125;
+  while(gm.length<1750&&guard++<14000){const a=kernel.rr(0,kernel.TAU),r=Math.pow(kernel.rng(),.62)*125;
     const x=Math.cos(a)*r,z=Math.sin(a)*r;
     if(Math.hypot(x+11,z-1)<14)continue;                                  // not on the cobbles
     if(Math.abs(z)<3.4&&x>-40&&x<70)continue;
@@ -161,11 +162,11 @@ function scatterNature(){
   const flowerAnchors=[ // 井邊、屋牆角、柵欄邊（村內）+ 古道/驛站坡地
     [-13.4,11.2],[-6.8,11.4],[-13.8,5.0],[-16,19.5],[-3,22.5],[10,22.8],[15,18.5],
     [8,-22.5],[20,-20],[24,-5],[24,6],[-21,-14],[-20,-68],[-13,-46],[43,14],[58,-8],[-31,20],[24,20]];
-  while(fm.length<360&&guard++<9000){
+  while(fm.length<430&&guard++<11000){
     const c=kernel.pick(flowerAnchors);
     const cx=c[0]+kernel.rr(-2.2,2.2),cz=c[1]+kernel.rr(-1.6,1.6);
     const cluster=3+Math.floor(kernel.rng()*3); // 每叢 3–5 株
-    for(let k=0;k<cluster&&fm.length<360;k++){
+    for(let k=0;k<cluster&&fm.length<430;k++){
       const x=cx+kernel.rr(-.55,.55),z=cz+kernel.rr(-.55,.55);
       if(roadDist(x,z)<2.6||kernel.groundH(x,z)>13||grassExcluded(x,z))continue;
       if(Math.hypot(x+11,z-1)<7)continue; // 廣場中央步道淨空
@@ -173,13 +174,17 @@ function scatterNature(){
     }
   }
   const flowers=new kernel.THREE.InstancedMesh(grassGeo,kernel.MAT.flower,fm.length);
-  fm.forEach((m,i)=>flowers.setMatrixAt(i,m));
+  const _fp=[0xffffff,0xffd9e8,0xfff2c4,0xd9e4ff,0xffc9b8];
+  fm.forEach((m,i)=>{flowers.setMatrixAt(i,m);
+    flowers.setColorAt(i,C.setHex(_fp[(kernel.rng()*_fp.length)|0]))});
   flowers.receiveShadow=true;kernel.scene.add(flowers);
   // leaf cards for the giant tree + village trees
   const leaves=new kernel.THREE.InstancedMesh(kernel.PLANE(1,1),kernel.MAT.leaf,kernel.leafCards.length);
   kernel.leafCards.forEach((c,i)=>{leaves.setMatrixAt(i,kernel.composeM(c.x,c.y,c.z,{ry:c.ry,rx:c.rx,s:c.s}));
-    C.setHSL(.29+c.t*.06,.32,.55+c.t*.55);leaves.setColorAt(i,C)});
-  leaves.castShadow=true;leaves.receiveShadow=true;kernel.scene.add(leaves);
+    C.setHSL(.29+c.t*.06,.38,Math.min(.72,.34+c.t*.38));leaves.setColorAt(i,C)});
+  leaves.castShadow=true;leaves.receiveShadow=true;
+  leaves.onBeforeRender=()=>{if(kernel.windTime)kernel.windTime.value=performance.now()/1000};
+  kernel.scene.add(leaves);
   // animated guild flags
   kernel.flags.forEach(f=>{
     const g=new kernel.THREE.PlaneGeometry(3.0*f.s,1.65*f.s,16,8);

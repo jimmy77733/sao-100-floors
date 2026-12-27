@@ -7,7 +7,7 @@
  */
 
 let kernel;
-let HOUSE_COLS, ROOF_COLS, signs;
+let HOUSE_COLS, ROOF_COLS, signs, signAtlasMesh, leafPool, leafFlushed;
 
  // 夜間光源候選
 function windowUnit(base,x,y,z,ry,s,flowerCol){
@@ -244,11 +244,42 @@ function house(x,z,ry,o){
 }
 
 function addSign(x,y,z,ry,w,h,text,sub,bg,fg){ // 雙平面背對背，背面文字不鏡像（競技場牌共用）
-  const mat=new kernel.THREE.MeshStandardMaterial({map:kernel.tex(kernel.signCanvas(text,sub,bg,fg),false),roughness:.8});
-  const m=new kernel.THREE.Group();
-  for(const sd of [0,Math.PI]){const pl=new kernel.THREE.Mesh(new kernel.THREE.PlaneGeometry(w,h),mat);
-    pl.rotation.y=sd;pl.position.z=sd?-.035:.035;pl.castShadow=true;m.add(pl)}
-  m.position.set(x,y,z);m.rotation.y=ry;kernel.scene.add(m);signs.push(m);return m;
+  /* 2026-12-27 合批：招牌先登記，flushSigns 把全部招牌 canvas 拼成一張圖集、
+     全部雙面平面合併成 1 個 mesh（舊版每招牌 2 個 draw call，約 19 牌=38）。
+     圖集已建後再加的牌（Boss 門牌）會觸發重建圖集，仍維持 1 個 mesh。 */
+  signs.push({x,y,z,ry,w,h,canvas:kernel.signCanvas(text,sub,bg,fg)});
+  if(signAtlasMesh)flushSigns();
+  return null;
+}
+function flushSigns(){
+  if(!signs.length)return;
+  const COLS=4,TW=512,TH=256,PAD=8;
+  const rows=Math.ceil(signs.length/COLS), AH=rows*TH;
+  const atlas=kernel.cnv?kernel.cnv(COLS*TW,AH,()=>{}):document.createElement("canvas");
+  if(!kernel.cnv){atlas.width=COLS*TW;atlas.height=AH;}
+  const g=atlas.getContext("2d");
+  g.fillStyle="#4c3620";g.fillRect(0,0,atlas.width,AH);
+  signs.forEach((sg,i)=>{
+    g.drawImage(sg.canvas,(i%COLS)*TW+PAD,Math.floor(i/COLS)*TH+PAD,TW-PAD*2,TH-PAD*2);});
+  const items=[];
+  signs.forEach((sg,i)=>{
+    const col=i%COLS,row=Math.floor(i/COLS);
+    for(const sd of [0,Math.PI]){
+      const geo=new kernel.THREE.PlaneGeometry(sg.w,sg.h);
+      const uv=geo.attributes.uv;
+      for(let k=0;k<uv.count;k++){
+        uv.setXY(k,(col*TW+PAD+uv.getX(k)*(TW-PAD*2))/(COLS*TW),
+          1-(row*TH+PAD+(1-uv.getY(k))*(TH-PAD*2))/AH);}
+      const m=kernel.MM(kernel.M(sg.x,sg.y,sg.z,sg.ry),kernel.M(0,0,sd?-.035:.035,sd));
+      items.push([geo,m,0xffffff]);
+    }});
+  const mesh=kernel.partMesh(items,new kernel.THREE.MeshStandardMaterial({
+    map:kernel.tex(atlas,false),roughness:.8}));
+  mesh.name="sign-atlas";
+  if(signAtlasMesh){kernel.scene.remove(signAtlasMesh);
+    signAtlasMesh.geometry.dispose();signAtlasMesh.material.map.dispose();signAtlasMesh.material.dispose();}
+  signAtlasMesh=mesh;kernel.scene.add(mesh);
+  kernel.signCount=signs.length;
 }
 
 function lampPost(x,z,h){
@@ -373,14 +404,29 @@ function stall(x,z,ry,awn,name){
 /** 扁葉片 InstancedMesh（0.18x0.04x0.12）取代圓球串：items=[{x,y,z,ry,rx,rz,col}]（本地座標），base 為世界矩陣。 */
 function vineLeaves(base,items){
   if(!items.length)return null;
+  /* 2026-12-27 合批：全部藤蔓葉片先進全域池，flushVineLeaves 合成單一
+     InstancedMesh（舊版每座拱門/祭壇各 1 個，約 7 個 draw call）。 */
+  const recs=items.map(it=>({m:kernel.MM(base,kernel.M(it.x,it.y,it.z,it.ry||0,it.rx||0,it.rz||0,it.s||1)),col:it.col}));
+  if(leafFlushed){ // flush 後才加的葉片直接成批（罕見路徑）
+    const geo=kernel.prepGeo(kernel.BOX(.18,.04,.12),kernel.M(),0xffffff);
+    const mesh=new kernel.THREE.InstancedMesh(geo,
+      new kernel.THREE.MeshStandardMaterial({vertexColors:true,roughness:.85}),recs.length);
+    const c=new kernel.THREE.Color();
+    recs.forEach((r,i)=>{mesh.setMatrixAt(i,r.m);mesh.setColorAt(i,c.set(r.col));});
+    mesh.castShadow=true;mesh.frustumCulled=false;kernel.scene.add(mesh);return mesh;
+  }
+  (leafPool=leafPool||[]).push(...recs);return null;
+}
+function flushVineLeaves(){
+  if(leafFlushed||!leafPool||!leafPool.length)return;
+  leafFlushed=true;
   const geo=kernel.prepGeo(kernel.BOX(.18,.04,.12),kernel.M(),0xffffff);
   const mesh=new kernel.THREE.InstancedMesh(geo,
-    new kernel.THREE.MeshStandardMaterial({vertexColors:true,roughness:.85}),items.length);
+    new kernel.THREE.MeshStandardMaterial({vertexColors:true,roughness:.85}),leafPool.length);
   const c=new kernel.THREE.Color();
-  items.forEach((it,i)=>{
-    mesh.setMatrixAt(i,kernel.MM(base,kernel.M(it.x,it.y,it.z,it.ry||0,it.rx||0,it.rz||0,it.s||1)));
-    mesh.setColorAt(i,c.set(it.col));});
-  mesh.castShadow=true;mesh.frustumCulled=false;kernel.scene.add(mesh);return mesh;
+  leafPool.forEach((r,i)=>{mesh.setMatrixAt(i,r.m);mesh.setColorAt(i,c.set(r.col));});
+  mesh.castShadow=true;mesh.frustumCulled=false;mesh.name="vine-leaves-all";
+  kernel.scene.add(mesh);kernel.vineLeafCount=leafPool.length;leafPool=[];
 }
 function vineArch(x,z,ry,w,h,opts){
   opts=opts||{};const y=kernel.groundH(x,z),base=kernel.M(x,y,z,ry);
@@ -483,6 +529,8 @@ export function register(context) {
   kernel.stall = stall;
   kernel.vineArch = vineArch;
   kernel.vineLeaves = vineLeaves;
+  kernel.flushSigns = flushSigns;
+  kernel.flushVineLeaves = flushVineLeaves;
   kernel.fenceRun = fenceRun;
   kernel.flowerBed = flowerBed;
 }
