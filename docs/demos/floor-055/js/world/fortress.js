@@ -118,7 +118,7 @@ export async function init(context) {
     kernel.mergeStatic(dg);pivot.add(dg);
     var dcol=kernel.solid(sd*1.1,cz+5.55,2.2,0.55,1.6,6.3);
     kernel.xDoors.push({kind:"swing",pivot:pivot,baseRy:0,x:sd*1.1,z:cz+5.55,y:1.72,
-      open:0,target:0,col:dcol,name:"血盟總部大門",swing:-sd*1.85});
+      open:0,target:0,col:dcol,name:"血盟總部大門",swing:-sd*2.75});
   });
   for(var i2=0;i2<=14;i2++){var a=Math.PI*i2/14;
     kernel.box(i2%2?"steel":"stone",Math.cos(a)*2.85,6.2+Math.sin(a)*2.7,cz+6.6,0.78,1.0,0.42,{rz:a-Math.PI/2});}
@@ -277,7 +277,7 @@ export async function init(context) {
     knob.position.set(1.55,1.85,0.14);pivot.add(knob);
     var dcol=kernel.solid(doorX,cz+5.3,1.9,0.5,0,3.8);
     kernel.xDoors.push({kind:"swing",pivot:pivot,baseRy:0,x:doorX,z:cz+5.3,y:0,
-      open:0,target:0,col:dcol,name:name+"門",swing:1.85});
+      open:0,target:0,col:dcol,name:name+"門",swing:2.75});
     /* 室內：地板、閣樓（後半）+ 外牆樓梯、欄杆、佈置 */
     var LY=5.35;
     kernel.box("wood",x,0.07,cz+1,12.4,0.14,8.4);

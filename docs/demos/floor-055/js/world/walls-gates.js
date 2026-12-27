@@ -144,7 +144,7 @@ function wallTower(x,z,r,h,spire,name,doorAng){
   var doorCx=x+dx*(r-0.05),doorCz=z+dz*(r-0.05);
   var dcol=kernel.solid(doorCx,doorCz,1.85,0.5,0,3.05,-doorAng-Math.PI/2);
   kernel.xDoors.push({kind:"swing",pivot:pivot,baseRy:Math.PI/2-doorAng,x:doorCx,z:doorCz,y:0,
-    open:0,target:0,col:dcol,name:name+"門",swing:1.85});
+    open:0,target:0,col:dcol,name:name+"門",swing:2.75});
   kernel.xInteriors.push({name:name,x:x,z:z,w:r*1.8,d:r*1.8,h:h,
     doorX:doorCx,doorZ:doorCz,floors:2,loftY:PY,r:r,doorAng:doorAng});
 }

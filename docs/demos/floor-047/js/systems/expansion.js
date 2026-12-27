@@ -71,7 +71,7 @@ doorMesh.instanceMatrix.needsUpdate = true;
 function toggleDoor(b, forceOpen) {
 let any = false;
 for (const d of doors) if (d.b === b) {
-d.target = forceOpen? 1.85: (d.target > 0.5? 0: 1.85);
+d.target = forceOpen? 2.75: (d.target > 0.5? 0: 2.75); // 開至貼牆 158°，門扇不突出擋通道（2026-12-27 夜）
 d.holdT = 5; any = true;
 }
 if (any) { kernel.Snd.noise(0.02, 0.28, 0.16, 420, 180, 1); kernel.Snd.tone(196, 'triangle', 0.01, 0.22, 0.05, 130);}

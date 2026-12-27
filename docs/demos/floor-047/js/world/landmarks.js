@@ -229,8 +229,7 @@ function buildChapel(){
   for(const s of [-1,1]){
     kernel.put("stone",kernel.lathe([[.2,0],[.24,.3],[.15,.7],[.13,3.6],[.2,4.0],[.24,4.3]],12),kernel.MM(base,kernel.M(s*1.85,.6,fz+.35)),0xece2cc);
   }
-  kernel.put("gold",kernel.SPH(.13,10,8),kernel.MM(base,kernel.M(-.14,2.5,fz+.5)),0xe8b84d);
-  kernel.put("gold",kernel.SPH(.13,10,8),kernel.MM(base,kernel.M(.14,2.5,fz+.5)),0xe8b84d);
+  for(const s of [-1,1])kernel.put("gold",kernel.SPH(.13,10,8),kernel.MM(base,kernel.M(s*1.41,2.5,fz+.42)),0xe8b84d); // 門框金飾（原浮在門洞中央擋路，2026-12-27 夜移至門框柱）
   for(let i=0;i<3;i++)kernel.put("stone",kernel.BOX(4.6-i*.5,.22,1.5-i*.36),kernel.MM(base,kernel.M(0,.12+i*.2,fz+.85-i*.18)),0xd8cdb4);
   // 鐘塔
   const tm=kernel.MM(base,kernel.M(-w/2-1.2,0,fz-1.6));

@@ -103,7 +103,12 @@ function house(x,z,ry,o){
   const nearFade=o.featured||o.type==="flowershop"||o.type==="teahouse"||o.type==="inn";
   if(!nearFade)for(let i=0;i<3;i++)seg("beam",kernel.BOX(w-.6,.16,.18),0,ceilY-.14,-d/4+i*d/4,0x5a4026);
   for(const sd of [-1,1]){
-    seg("beam",kernel.BOX(w-.7,.34,.06),0,.32,sd*(d/2-.34),0x6a4c2c);
+    if(sd>0&&!o.noDoor){ // 室內踢腳板正面在門洞分段，不橫跨通道（2026-12-27 夜）
+      for(const s2 of [-1,1]){
+        const edge=doorX+s2*.78, len=Math.abs(s2*(w/2-.35)-edge);
+        if(len>.08)seg("beam",kernel.BOX(len,.34,.06),edge+s2*len/2,.32,sd*(d/2-.34),0x6a4c2c);
+      }
+    }else seg("beam",kernel.BOX(w-.7,.34,.06),0,.32,sd*(d/2-.34),0x6a4c2c);
     seg("beam",kernel.BOX(.06,.34,d-.7),sd*(w/2-.34),.32,0,0x6a4c2c);
     // 內窗發光面（夜間跟 win 材質一起亮）
     kernel.put("win",new kernel.THREE.PlaneGeometry(1.0,1.4),
@@ -137,13 +142,32 @@ function house(x,z,ry,o){
   kernel.lanternPts.push(new kernel.V3(x,gy+lampY-.85,z));
   // 木構架（半木構造）
   const beam=0x6a4c2c;
+  /* 門洞結構淨空（2026-12-27 夜實玩回報）：正面半木構架立柱/斜撐/低橫樑
+     不得穿過門洞（門心 ±1.02m、門頂 3.45m 以下全淨空，含門框外緣）。 */
+  const doorClear=1.02, doorTop=3.45;
   for(const fz of [d/2+.045,-d/2-.045]){
-    for(let f=0;f<=floors;f++)kernel.put("beam",kernel.BOX(w+.12,.2,.09),kernel.MM(base,kernel.M(0,.72+f*fh,fz)),beam);
+    const front=fz>0&&!o.noDoor;
+    for(let f=0;f<=floors;f++){
+      const hy=.72+f*fh;
+      if(front&&hy<doorTop){ // 低橫樑在門洞處分段，左右各留淨空
+        for(const sd of [-1,1]){
+          const edge=doorX+sd*doorClear, len=Math.abs(sd*(w/2+.06)-edge);
+          if(len>.08)kernel.put("beam",kernel.BOX(len,.2,.09),
+            kernel.MM(base,kernel.M(edge+sd*len/2,hy,fz)),beam);
+        }
+      }else kernel.put("beam",kernel.BOX(w+.12,.2,.09),kernel.MM(base,kernel.M(0,hy,fz)),beam);
+    }
     const n=Math.max(3,Math.round(w/1.7));
     for(let i=0;i<=n;i++){const bx=-w/2+i*w/n;
-      kernel.put("beam",kernel.BOX(.17,h-.1,.09),kernel.MM(base,kernel.M(bx,h/2+.55,fz)),beam);
+      if(front&&Math.abs(bx-doorX)<doorClear){ // 立柱落入門洞：只保留門頂以上段
+        const topY=h+.5, len=topY-doorTop;
+        if(len>.1)kernel.put("beam",kernel.BOX(.17,len,.09),
+          kernel.MM(base,kernel.M(bx,doorTop+len/2,fz)),beam);
+      }else kernel.put("beam",kernel.BOX(.17,h-.1,.09),kernel.MM(base,kernel.M(bx,h/2+.55,fz)),beam);
       if(i<n&&floors>1)for(let f=0;f<floors;f++){
         const seg=w/n;
+        // 一樓斜撐區間與門洞淨空相交就整根跳過（不穿門洞）
+        if(front&&f===0&&bx+seg>doorX-doorClear&&bx<doorX+doorClear)continue;
         kernel.put("beam",kernel.BOX(.13,Math.hypot(seg,fh)*.92,.07),
           kernel.MM(base,kernel.M(bx+seg/2,.82+f*fh+fh/2,fz,0,0,(i+f)%2?Math.atan2(seg,fh):-Math.atan2(seg,fh))),beam);
       }}

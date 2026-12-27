@@ -54,14 +54,19 @@ body.modal-open #ac-skills,body.modal-open #ac-menu-btn,body.modal-open #saoAudP
 body.ui-modal #ac-skills,body.ui-modal #ac-menu-btn,body.ui-modal #saoAudPanel{
   opacity:0;visibility:hidden;pointer-events:none!important}
 #ac-skills,#ac-menu-btn,#saoAudPanel{transition:opacity .25s,visibility .25s}
-/* STATUS 側欄完整露出：共用 menu.css 的左圓形選單原被主面板蓋住半圓，
-   本層覆寫——dialog 不裁切、左側預留欄寬、側欄按鈕（shared-menu.js 標記 .ac-rail-btn）
-   提升至主面板之上且可點。 */
-#ac-sheet{overflow:visible!important;max-width:min(96vw,900px);padding-left:64px}
-#ac-sheet .panel,#ac-sheet #body-panel{overflow:visible!important;position:relative;z-index:1}
-#ac-sheet .ac-rail{position:relative;z-index:20!important;overflow:visible!important}
-#ac-sheet .ac-rail-btn{position:relative!important;z-index:21!important;pointer-events:auto!important}
-@media(max-width:700px){#ac-sheet .character .figure{height:130px}#ac-sheet{padding-left:52px}
+/* STATUS 主面板跑位修復（2026-12-27 夜實玩回報）：本層舊 panels.css 的
+   .panel{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%)}
+   會套到共用選單主面板，把它從 dialog flex 抽離、與左側選項欄錯位且上緣裁切。
+   覆寫回 flex 內定位：面板與選項欄同框、dialog 整體垂直置中（margin:auto）。
+   舊 padding-left:64px 預留欄寬也會拉開間距，一併移除。 */
+#ac-sheet{overflow:visible!important;width:min(640px,96vw);max-width:96vw;padding:0}
+#ac-sheet[open]{align-items:center;gap:20px}
+#ac-sheet .panel{position:relative!important;left:auto!important;top:auto!important;
+  transform:none;width:auto;max-height:min(556px,92dvh);overflow:hidden;z-index:1}
+#ac-sheet #body-panel{overflow:auto}
+#ac-sheet .ac-rail{position:relative;z-index:20;overflow:visible}
+#ac-sheet .ac-rail-btn{position:relative;z-index:21;pointer-events:auto}
+@media(max-width:700px){#ac-sheet .character .figure{height:130px}
  #ac-skills{right:8px;bottom:calc(58px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:scale(.78);transform-origin:bottom right}
  #ac-menu-btn{right:12px;bottom:calc(138px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
  #inv{bottom:calc(202px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}}

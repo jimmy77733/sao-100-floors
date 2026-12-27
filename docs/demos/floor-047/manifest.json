@@ -86,7 +86,7 @@
       "file": "js/world/buildings.js",
       "title": "建築與街道家具",
       "desc": "建築零件、攤位、燈柱等",
-      "lines": 556,
+      "lines": 580,
       "from": 862,
       "to": 1162
     },
@@ -94,7 +94,7 @@
       "file": "js/world/landmarks.js",
       "title": "地標建築",
       "desc": "噴泉、轉移門、教堂、旅館、回憶之丘花床",
-      "lines": 695,
+      "lines": 694,
       "from": 1178,
       "to": 1609
     },

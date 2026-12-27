@@ -185,7 +185,7 @@ function buildWatchtower(P) {
     kernel.std({ map: kernel.texDoor, roughness: .65, metalness: .25 }));
   leaf.position.set(0.78, 1.55, 0); leaf.castShadow = true; hinge.add(leaf);
   const dcol = kernel.solid(cx, fz, 1.66, 0.5, 0, 3.0);
-  kernel.xDoors.push({ kind: "swing", pivot: hinge, baseRy: 0, x: cx, z: fz, y: 0, open: 0, target: 0, col: dcol, name: "瞭望塔", swing: -1.8 });
+  kernel.xDoors.push({ kind: "swing", pivot: hinge, baseRy: 0, x: cx, z: fz, y: 0, open: 0, target: 0, col: dcol, name: "瞭望塔", swing: -2.75 });
   kernel.xInteriors.push({ name: "瞭望塔", x: cx, z: cz, w: W - 0.6, d: W - 0.6, h: H, doorX: cx, doorZ: fz, floors: 4, loftY: 10.34 });
   sign(cx + 2.6, 3.9, fz - 0.42, Math.PI, "瞭望塔", "登高望遠 · 標記探索點", 3.4);
   P.tower = { x: cx, z: cz, topY: 10.34, vista: { x: cx - 0.6, y: 10.34, z: cz - 1.4 } };

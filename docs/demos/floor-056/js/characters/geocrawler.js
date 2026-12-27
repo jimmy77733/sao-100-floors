@@ -7,7 +7,7 @@
  */
 
 let kernel;
-let snakeSegs, snakeJoints, snakePlates, snakeHead, snakeCurve, _sp, _sp2, _sq, _sm, _sz, _sv, _sup;
+let snakeSegs, snakeJoints, snakePlates, snakeHead, snakeCurve, _sp, _sp2, _sp3, _sq, _sm, _sz, _sv, _sup;
 
 
 function buildSnake(){
@@ -18,7 +18,8 @@ function buildSnake(){
   // armoured segment: lathed ring with a raised keel band
   /* 2026-12-27 修復第 6 項：節段端部半徑 .62→.8，另加關節套筒
      （下）遮縫，彎曲時不再露空洞/破面 */
-  const seg=kernel.lathe([[.8,-.5],[.94,-.42],[1.02,-.18],[1.05,.02],[.97,.2],[1.03,.34],[.92,.48],[.8,.54]],18);
+  /* 端部封口（2026-12-27 夜）：lathe 剖面兩端收至軸心，彎曲時不再看穿空心環露空洞 */
+  const seg=kernel.lathe([[.02,-.6],[.58,-.54],[.88,-.42],[1.0,-.18],[1.05,.02],[.98,.2],[1.03,.34],[.92,.48],[.74,.56],[.02,.62]],18);
   seg.rotateX(Math.PI/2);
   const ironSnake=new kernel.THREE.MeshStandardMaterial({map:kernel.tex(kernel.steelC),roughness:.5,metalness:.55,
     color:0x99a5b1,bumpMap:kernel.tex(kernel.steelC),bumpScale:.4});
@@ -29,8 +30,9 @@ function buildSnake(){
   for(let i=0;i<kernel.SNAKE_N;i++){C.setHSL(.58,.08,.52+kernel.fbm(i*.7,3)*.4);snakeSegs.setColorAt(i,C)}
   /* 關節連接體：暗色內襯球套筒，置於每節段中心、半徑略小於節段外徑，
      填滿節段間隙（1 個 InstancedMesh，+1 draw） */
-  const jointGeo=kernel.lathe([[.55,-.62],[.82,-.4],[.9,0],[.82,.4],[.55,.62]],14);
-  jointGeo.rotateX(Math.PI/2);
+  /* 球關節（2026-12-27 夜加強）：實心球置於相鄰節段中點、半徑近節段外徑，
+     任意彎曲角度都填滿接縫（舊套筒置節段中心、彎曲外側仍露縫） */
+  const jointGeo=new kernel.THREE.SphereGeometry(1,18,12);
   snakeJoints=new kernel.THREE.InstancedMesh(jointGeo,
     new kernel.THREE.MeshStandardMaterial({map:kernel.tex(kernel.steelC),
       roughness:.62,metalness:.45,color:0x5c666f}),kernel.SNAKE_N);
@@ -116,9 +118,14 @@ function updateSnake(time,dt){
     const dir=_sp2.sub(_sp).normalize();
     _sq.setFromUnitVectors(_sz,dir);
     const r=kernel.snakeRadius(t)*(1+Math.sin(time*1.1-t*10)*.022);
-    _sm.compose(_sp,_sq,_sv.set(r,r*.92,1.95));   // 節段拉長 1.55→1.95 覆蓋間隙
+    _sm.compose(_sp,_sq,_sv.set(r,r*.92,2.2));    // 節段拉長覆蓋間隙（封口端重疊）
     snakeSegs.setMatrixAt(i,_sm);
-    _sm.compose(_sp,_sq,_sv.set(r*.94,r*.87,2.5)); // 關節套筒填縫
+    // 球關節放在本節與下一節中點，朝向兩節連線
+    const tNext=Math.min(.965,(i+1)/(kernel.SNAKE_N-1)*.965);
+    kernel.snakePoint(tNext,time,_sp3);
+    _sup.copy(_sp).add(_sp3).multiplyScalar(.5);   // 中點（暫借 _sup，之後重設）
+    const jr=r*.99;
+    _sm.compose(_sup,_sq,_sv.set(jr,jr*.92,jr*1.25));
     snakeJoints.setMatrixAt(i,_sm);
     _sup.set(0,1,0).applyQuaternion(_sq);
     _sm.compose(_sv.set(_sp.x+_sup.x*r*.86,_sp.y+_sup.y*r*.86,_sp.z+_sup.z*r*.86),_sq,
@@ -167,7 +174,7 @@ kernel.snakeEyes = [];
 
 kernel.SNAKE_N = 38;
 
-_sp = new kernel.V3();
+_sp = new kernel.V3(); _sp3 = new kernel.V3();
 _sp2 = new kernel.V3();
 _sq = new kernel.THREE.Quaternion();
 _sm = new kernel.THREE.Matrix4();

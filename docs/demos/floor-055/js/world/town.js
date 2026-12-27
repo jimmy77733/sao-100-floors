@@ -318,7 +318,7 @@ function house(x,z,w,d,h,ry,opt){
   var doorCol=kernel.solid(doorC[0],doorC[1],1.56,0.44,0,3.05,ry);
   kernel.xDoors=kernel.xDoors||[];
   kernel.xDoors.push({kind:"swing",pivot:pivot,baseRy:ry,x:doorC[0],z:doorC[1],y:0,
-    open:0,target:0,col:doorCol,name:opt.name||"建築",swing:1.82});
+    open:0,target:0,col:doorCol,name:opt.name||"建築",swing:2.75});
   kernel.xInteriors=kernel.xInteriors||[];
   kernel.xInteriors.push({name:opt.name||"建築",x:x,z:z,w:deckW,d:deckD,h:h,doorX:doorC[0],doorZ:doorC[1],
     floors:2,ry:ry,loftY:3.56,hw:w,hd:d});
@@ -502,7 +502,7 @@ house(37,-27,12,9,9.4,-Math.PI/2,{name:"兵營",interior:"barracks",secretAt:1,s
     var dcx=x+(o<0?-1.15:1.15); /* 門扇中心世界座標 */
     var dcol=kernel.solid(dcx,z-3.6,2.15,0.44,0,2.8);
     kernel.xDoors.push({kind:"swing",pivot:pivot,baseRy:Math.PI,x:dcx,z:z-3.6,y:0,
-      open:0,target:0,col:dcol,name:"鍛造鋪",swing:(o<0?-1.75:1.75)});
+      open:0,target:0,col:dcol,name:"鍛造鋪",swing:(o<0?-2.75:2.75)});
   });
   kernel.xInteriors=kernel.xInteriors||[];
   /* 東側儲藏閣樓（擴大後新增二樓）：武器架上方夾層＋實體樓梯，家具可互動 */
