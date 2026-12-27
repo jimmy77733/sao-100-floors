@@ -7,7 +7,7 @@
  */
 
 let kernel;
-let last, firstFrame, frameNo, _eb;
+let last, firstFrame, frameNo, _eb;let _swordBase,_swordTip;
 
 
 function loop(){
@@ -101,6 +101,16 @@ function loop(){
       d.s.material.opacity=kernel.clamp(d.life/.4,0,1);
       if(d.life<=0)d.s.visible=false}});
     kernel.updateTrail(rawDt);kernel.updateDashGhosts(rawDt);
+    if(kernel.skillVfx){
+      if(kernel.skillVfx.ready&&kernel.P.atk>=0){ /* animatePlayer後沿劍身取樣 */
+        if(!_swordBase){_swordBase=new kernel.V3();_swordTip=new kernel.V3();}
+        kernel.rig.root.updateMatrixWorld(true);
+        kernel.rig.sword.localToWorld(_swordBase.set(0,.12,0));
+        kernel.rig.sword.localToWorld(_swordTip.set(0,kernel.weaponTipY||1.14,0));
+        kernel.skillVfx.sample(_swordBase,_swordTip);
+      }
+      kernel.skillVfx.update(rawDt);
+    }
     kernel.FLY.p.visible=kernel.night>.03;
     kernel.NOTES.p.visible=kernel.noteData.some(d=>d.life>0);
     kernel.updateImp(dt);kernel.updateFire(time,dt);kernel.updateSmoke(time,dt,kernel.night);

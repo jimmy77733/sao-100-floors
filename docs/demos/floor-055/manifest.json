@@ -269,6 +269,12 @@
       "title": "室內家具互動",
       "desc": "床躺下休息、椅子坐下、櫃子打開查看、物品查看拾取（統一登記）",
       "lines": 117
+    },
+    {
+      "file": "js/systems/skill-vfx.js",
+      "title": "技能共用攻擊特效",
+      "desc": "1/2/3分流第3段冷卻5秒；動態import shared/sword-trail+feel，失敗降級自製劍光/震屏；手機phone模式",
+      "lines": 137
     }
   ],
   "css": [

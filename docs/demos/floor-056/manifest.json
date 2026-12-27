@@ -385,6 +385,12 @@
       "title": "迷宮塔入場視覺",
       "desc": "雙旗幟柱/火盆/地面紋章/低霧環，距離隱藏、無新增點光",
       "lines": 127
+    },
+    {
+      "file": "js/systems/skill-vfx.js",
+      "title": "技能共用攻擊特效",
+      "desc": "1/2/3分流第3段冷卻5秒；動態import shared/sword-trail+feel，失敗降級自製劍光/震屏；手機phone模式",
+      "lines": 137
     }
   ],
   "css": [

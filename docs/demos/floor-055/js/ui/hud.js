@@ -59,14 +59,24 @@ function gainRep(k,d,why){
 
 
 /* combat */
-function startAttack(){
+function startAttack(n,queued){
   if(kernel.player.hp<=0||kernel.dlgNPC||kernel.panelOpen||kernel.furniturePose)return;
   kernel.initAudio();
-  if(kernel.player.atkT>kernel.player.atkDur*0.32)return;
-  kernel.player.combo=kernel.player.comboWin>0?(kernel.player.combo+1)%3:0;
+  /* 技能分流 A：1/2/3 直接放對應段；揮劍前段按鍵排入佇列（段末接放），第3段冷卻5秒。
+     一般攻擊維持連擊窗依序進段，下一段是第3段但冷卻中則回第1段 */
+  const sv=kernel.skillVfx;let seg;
+  if(n===1||n===2||n===3)seg=n;
+  else seg=(kernel.player.comboWin>0?(kernel.player.combo+1)%3:0)+1;
+  if(!queued&&sv&&seg===3&&!sv.gate.tryUse(3)){
+    if(n===3){kernel.toast("垂直斬冷卻中","還需 "+Math.ceil(sv.cooldownMs()/1000)+" 秒",1.2);return}
+    seg=1;
+  }
+  if(kernel.player.atkT>kernel.player.atkDur*0.32){kernel.player.atkQueueSeg=seg;return}
+  kernel.player.combo=seg-1;
   kernel.player.atkDur=[0.4,0.38,0.52][kernel.player.combo]/(kernel.weaponStats?.speedMul||1); /* 武器攻速 */
   kernel.player.atkT=kernel.player.atkDur;kernel.player.hitDone=false;kernel.player.comboWin=0.85;
-  kernel.sfx(kernel.player.combo===2?"swing2":"swing");
+  kernel.sfx(["swing","swingMid","swing3"][kernel.player.combo]); /* 三段揮劍音 */
+  if(sv)sv.begin(seg,kernel.weaponStats?.trail??0x7fc8f0);
   /* 鎖定最近假人/敵人：只轉向；前衝位移有上限——已在攻擊距離內不位移，
      距離外也只衝到距目標約 1.9m 停下，避免連打假人時人物一直往前偏移。 */
   var _p=kernel.player,_best=null,_bd=6;
@@ -86,6 +96,7 @@ function startAttack(){
 function applyHit(){
   var range=3.1*(kernel.weaponStats?.rangeMul||1),arc=1.25,hitAny=false; /* 武器距離 */
   var base=[1500,1650,2400][kernel.player.combo]*(kernel.player.atkMul||1)*(kernel.weaponStats?.dmgMul||1); /* Buff × 武器單發 */
+  var seg=kernel.player.combo+1,segCol=kernel.skillVfx?kernel.skillVfx.segColors[kernel.player.combo]:0xbfe4f6;
   function inArc(x,z,r){
     var dx=x-kernel.player.pos.x,dz=z-kernel.player.pos.z,d=Math.hypot(dx,dz);
     return d<range+(r||0)&&Math.abs(kernel.angDiff(kernel.player.yaw,Math.atan2(dx,dz)))<arc;
@@ -96,10 +107,12 @@ function applyHit(){
     var dmg=base*kernel.rr(0.88,1.14)*(crit?1.65:1)*(m.rig.kind==="scorp"?(kernel.weaponStats?.bonus?.armored||1):1); /* 戰錘破甲 */
     m.hp-=dmg;m.stagger=kernel.weaponStats?.staggerMul||1;m.state="chase";hitAny=true;
     kernel.dmgNumber(m.x,2.2,m.z,dmg,crit);
-    kernel.burst(m.x,1.3,m.z,crit?22:13,m.rig.kind==="scorp"?0xe8c48a:0xbfe4f6,4.5,2);
+    kernel.burst(m.x,1.3,m.z,crit?22:13,crit?0xffd24d:segCol,4.5,2); /* 命中粒子段數色 */
     var dx=m.x-kernel.player.pos.x,dz=m.z-kernel.player.pos.z,d=Math.hypot(dx,dz)||1;
     m.x+=dx/d*(kernel.player.combo===2?1.5:0.7);m.z+=dz/d*(kernel.player.combo===2?1.5:0.7);
-    kernel.sfx(crit?"crit":"hit");kernel.shake=Math.max(kernel.shake,crit?0.3:0.16);
+    kernel.sfx(crit?"crit":"hit");
+    if(!(kernel.skillVfx&&kernel.skillVfx.hit(m.x,1.5,m.z,kernel.player.yaw,seg,{crit})))
+      kernel.shake=Math.max(kernel.shake,crit?0.3:0.16); /* feel未就緒才自製shake */
     if(m.hp<=0){
       m.dead=26;m.rig.g.visible=false;kernel.sfx("shatter");
       kernel.burst(m.x,1.3,m.z,64,0x9fd4f0,6,3.5);
@@ -114,8 +127,10 @@ function applyHit(){
     if(kernel.dragon.state==="sleep"||kernel.dragon.state==="idle"){kernel.dragon.state="wake";kernel.dragon.t=1.0;kernel.sfx("dragon");}
     if(kernel.player.combo===2)kernel.dragon.stagger=0.7;
     kernel.dmgNumber(kernel.dragon.x,4.4,kernel.dragon.z,dmg2,crit2);
-    kernel.burst(kernel.player.pos.x+Math.sin(kernel.player.yaw)*2.4,1.8,kernel.player.pos.z+Math.cos(kernel.player.yaw)*2.4,18,0xcfeaf8,5,2);
-    kernel.sfx(crit2?"crit":"hit");kernel.shake=Math.max(kernel.shake,0.24);
+    kernel.burst(kernel.player.pos.x+Math.sin(kernel.player.yaw)*2.4,1.8,kernel.player.pos.z+Math.cos(kernel.player.yaw)*2.4,18,segCol,5,2);
+    kernel.sfx(crit2?"crit":"hit");
+    if(!(kernel.skillVfx&&kernel.skillVfx.hit(kernel.player.pos.x+Math.sin(kernel.player.yaw)*2.4,1.8,kernel.player.pos.z+Math.cos(kernel.player.yaw)*2.4,kernel.player.yaw,seg,{crit:crit2})))
+      kernel.shake=Math.max(kernel.shake,0.24);
     if(kernel.dragon.hp<=0){
       kernel.dragon.dead=90;kernel.dragon.rig.g.visible=false;kernel.dragon.col.off=true;kernel.sfx("shatter");kernel.sfx("dragon");
       kernel.burst(kernel.dragon.x,3.4,kernel.dragon.z,160,0xbfe6fa,9,5);
@@ -130,7 +145,8 @@ function applyHit(){
     if(!inArc(dm.x,dm.z,0.2))return;
     dm.wob=1;hitAny=true;kernel.sfx("dummy");
     kernel.dmgNumber(dm.x,2.4,dm.z,base*kernel.rr(0.9,1.1),kernel.player.combo===2);
-    kernel.burst(dm.x,1.7,dm.z,10,0xe8d29a,3.4,1.5);
+    kernel.burst(dm.x,1.7,dm.z,10,segCol,3.4,1.5);
+    if(kernel.skillVfx)kernel.skillVfx.hit(dm.x,1.7,dm.z,kernel.player.yaw,seg,{});
     if(!kernel.quest.trained){kernel.quest.trained=true;
       setTimeout(function(){kernel.say(kernel.npcs[4].label,"腳步對了。第三劍別貪，收得回來才算你的。",3.6)},500);}
   });
