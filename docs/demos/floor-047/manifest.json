@@ -134,7 +134,7 @@
       "file": "js/characters/face.js",
       "title": "頭模與臉部",
       "desc": "雕塑頭模與貼合曲面的臉部繪製（含眨眼幀）",
-      "lines": 312,
+      "lines": 322,
       "from": 2243,
       "to": 2504
     },
@@ -158,7 +158,7 @@
       "file": "js/characters/figure-builder.js",
       "title": "人物組裝與姿勢",
       "desc": "身體零件、組裝、程序化姿勢與次級擺動",
-      "lines": 634,
+      "lines": 635,
       "from": 3201,
       "to": 3664
     },

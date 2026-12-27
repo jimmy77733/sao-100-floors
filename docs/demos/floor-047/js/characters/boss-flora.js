@@ -318,7 +318,7 @@ function poseBossFlora(rig, t, dt, p) {
   rig.crown.forEach((tilt, i) => {
     // 前瓣（i=0,1,8）收斂不遮臉，其餘全開（修復 7）
     const front = i === 0 || i === 1 || i === 8;
-    tilt.rotation.x = (front ? kernel.lerp(-.4, .22, bloom) : kernel.lerp(-.25, .92, bloom))
+    tilt.rotation.x = (front ? kernel.lerp(-.55, -.12, bloom) : kernel.lerp(-.25, .92, bloom)) // 前瓣後仰露臉（試點再驗）
       + Math.sin(t * 2.2 + i) * .05;
   });
   rig.backPetals.forEach((tilt, i) => {
