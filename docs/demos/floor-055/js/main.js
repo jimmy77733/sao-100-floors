@@ -79,7 +79,15 @@ loadSharedModules(kernel, { floorNumber: 55, floorTitle: '鋼鐵要塞格朗札�
 modules.splice(modules.indexOf(m32), 0, mPolish); // Boss 打磨演出（55）
 // 兩階段組裝：先註冊全部函數（等同原閉包函數提升），再依序初始化。
 for (const m of modules) m.register(kernel);
-for (const m of modules) await m.init(kernel);
+/* 載入最佳化（2026-12-27 實玩回報 NOW LOADING 太久）：共用選單/HUD/模型/天空
+   都要動態 import docs/shared 大模組，原本依序 await 會擋住場景建置、loading
+   訊息一直停在第一句。改為不阻塞：同步部分照常立即執行，遠端 import 背景
+   完成後自動接上，失敗只少該效果（各模組本身已有 fallback）。 */
+const NON_BLOCKING = new Set([mSharedMenu, mSharedHud, mSharedModels, mSkyBridge]);
+for (const m of modules) {
+  if (NON_BLOCKING.has(m)) void Promise.resolve().then(() => m.init(kernel)).catch(e => console.info('[load] 非關鍵模組略過', e));
+  else await m.init(kernel);
+}
 
 // 共用光影管線（floor-001 aincrad-lighting）在場景就緒後接入，
 // 軟體渲染或 ?lighting=legacy 時自動退回原本的渲染路徑。
