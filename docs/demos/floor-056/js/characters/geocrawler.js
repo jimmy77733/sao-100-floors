@@ -7,7 +7,7 @@
  */
 
 let kernel;
-let snakeSegs, snakePlates, snakeHead, snakeCurve, _sp, _sp2, _sq, _sm, _sz;
+let snakeSegs, snakeJoints, snakePlates, snakeHead, snakeCurve, _sp, _sp2, _sq, _sm, _sz, _sv, _sup;
 
 
 function buildSnake(){
@@ -16,7 +16,9 @@ function buildSnake(){
              [-97,2.5,2.0],[-91,-1.5,2.1],[-86,3.5,2.6],[-83.5,6.5,4.6],[-81,5.5,7.6],[-78.5,3.6,9.4]];
   snakeCurve=new kernel.THREE.CatmullRomCurve3(pts.map(p=>new kernel.V3(p[0],gy(p[0],p[1])+p[2],p[1])),false,"catmullrom",.42);
   // armoured segment: lathed ring with a raised keel band
-  const seg=kernel.lathe([[.62,-.5],[.88,-.42],[1.0,-.18],[1.04,.02],[.96,.2],[1.02,.34],[.84,.48],[.6,.54]],18);
+  /* 2026-12-27 修復第 6 項：節段端部半徑 .62→.8，另加關節套筒
+     （下）遮縫，彎曲時不再露空洞/破面 */
+  const seg=kernel.lathe([[.8,-.5],[.94,-.42],[1.02,-.18],[1.05,.02],[.97,.2],[1.03,.34],[.92,.48],[.8,.54]],18);
   seg.rotateX(Math.PI/2);
   const ironSnake=new kernel.THREE.MeshStandardMaterial({map:kernel.tex(kernel.steelC),roughness:.5,metalness:.55,
     color:0x99a5b1,bumpMap:kernel.tex(kernel.steelC),bumpScale:.4});
@@ -25,6 +27,18 @@ function buildSnake(){
   kernel.scene.add(snakeSegs);
   const C=new kernel.THREE.Color();
   for(let i=0;i<kernel.SNAKE_N;i++){C.setHSL(.58,.08,.52+kernel.fbm(i*.7,3)*.4);snakeSegs.setColorAt(i,C)}
+  /* 關節連接體：暗色內襯球套筒，置於每節段中心、半徑略小於節段外徑，
+     填滿節段間隙（1 個 InstancedMesh，+1 draw） */
+  const jointGeo=kernel.lathe([[.55,-.62],[.82,-.4],[.9,0],[.82,.4],[.55,.62]],14);
+  jointGeo.rotateX(Math.PI/2);
+  snakeJoints=new kernel.THREE.InstancedMesh(jointGeo,
+    new kernel.THREE.MeshStandardMaterial({map:kernel.tex(kernel.steelC),
+      roughness:.62,metalness:.45,color:0x5c666f}),kernel.SNAKE_N);
+  snakeJoints.castShadow=snakeJoints.receiveShadow=true;
+  snakeJoints.frustumCulled=false;
+  snakeJoints.instanceMatrix.setUsage(kernel.THREE.DynamicDrawUsage);
+  snakeSegs.instanceMatrix.setUsage(kernel.THREE.DynamicDrawUsage);
+  kernel.scene.add(snakeJoints);
   // dorsal blade plates
   const fin=new kernel.THREE.Shape();
   fin.moveTo(-.55,0);fin.quadraticCurveTo(-.3,.85,.12,1.25);fin.quadraticCurveTo(.34,.6,.55,0);fin.closePath();
@@ -95,20 +109,23 @@ function snakePoint(t,time,out){
 }
 
 function updateSnake(time,dt){
-  if(kernel.snake.dead>0){snakeSegs.visible=snakePlates.visible=snakeHead.visible=false;return}
-  snakeSegs.visible=snakePlates.visible=snakeHead.visible=true;
+  if(kernel.snake.dead>0){snakeSegs.visible=snakeJoints.visible=snakePlates.visible=snakeHead.visible=false;return}
+  snakeSegs.visible=snakeJoints.visible=snakePlates.visible=snakeHead.visible=true;
   for(let i=0;i<kernel.SNAKE_N;i++){const t=i/(kernel.SNAKE_N-1)*.965;
     kernel.snakePoint(t,time,_sp);kernel.snakePoint(Math.min(1,t+.02),time,_sp2);
     const dir=_sp2.sub(_sp).normalize();
     _sq.setFromUnitVectors(_sz,dir);
     const r=kernel.snakeRadius(t)*(1+Math.sin(time*1.1-t*10)*.022);
-    _sm.compose(_sp,_sq,new kernel.V3(r,r*.92,1.55));
+    _sm.compose(_sp,_sq,_sv.set(r,r*.92,1.95));   // 節段拉長 1.55→1.95 覆蓋間隙
     snakeSegs.setMatrixAt(i,_sm);
-    const up=new kernel.V3(0,1,0).applyQuaternion(_sq);
-    _sm.compose(_sp.clone().addScaledVector(up,r*.86),_sq,
-      new kernel.V3(1,kernel.clamp(r*.95,.25,1.5),1.15));
+    _sm.compose(_sp,_sq,_sv.set(r*.94,r*.87,2.5)); // 關節套筒填縫
+    snakeJoints.setMatrixAt(i,_sm);
+    _sup.set(0,1,0).applyQuaternion(_sq);
+    _sm.compose(_sv.set(_sp.x+_sup.x*r*.86,_sp.y+_sup.y*r*.86,_sp.z+_sup.z*r*.86),_sq,
+      _sup.set(1,kernel.clamp(r*.95,.25,1.5),1.15));
     snakePlates.setMatrixAt(i,_sm);}
   snakeSegs.instanceMatrix.needsUpdate=true;
+  snakeJoints.instanceMatrix.needsUpdate=true;
   snakePlates.instanceMatrix.needsUpdate=true;
   kernel.snakePoint(.985,time,_sp);kernel.snakePoint(1,time,_sp2);
   snakeHead.position.copy(_sp2);
@@ -155,4 +172,5 @@ _sp2 = new kernel.V3();
 _sq = new kernel.THREE.Quaternion();
 _sm = new kernel.THREE.Matrix4();
 _sz = new kernel.V3(0,0,1);
+_sv = new kernel.V3(); _sup = new kernel.V3(); // 每幀重用，零配置
 }

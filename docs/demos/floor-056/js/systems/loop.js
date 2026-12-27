@@ -44,10 +44,13 @@ function loop(){
       }
       if(dSnake>70)kernel.silenceShown=false;
     }
+    if(kernel.updateFurniture)kernel.updateFurniture(dt);
     kernel.animatePlayer(dt,time,lookTarget);
+    if(kernel.applyFurniturePose)kernel.applyFurniturePose();
     kernel.animateNPCs(dt,time);
     if(typeof kernel.updateExpansion==="function")kernel.updateExpansion(dt,time);
     if(typeof kernel.updateArtPolish==="function")kernel.updateArtPolish(dt,time);
+    if(kernel.updateLabyrinthGate)kernel.updateLabyrinthGate(dt,time);
     kernel.updateCreatures(dt,time);
     if(kernel.updateBoss)kernel.updateBoss(dt,time);
     /* serpent state */
@@ -63,8 +66,13 @@ function loop(){
       kernel.snakeJaw.visible=detail;kernel.snakeWeak.visible=detail;
       kernel.snakeEyes.forEach(e=>e.visible=detail);}
     kernel.updateSnakeAI(dt,time);
-    kernel.updateSnake(time,dt);
-    kernel.updateSnakeColliders(time);
+    /* 效能：玩家遠離峽谷（>150m）時蛇身矩陣每 20 幀更新一次，
+       近距離/交戰全速；碰撞體同步降頻（遠距不影響玩法） */
+    {const sd=kernel.P.pos.distanceTo(kernel.snake.headPos);
+     if(sd<150||kernel.snake.alert>0||frameNo%20===0){
+       kernel.updateSnake(time,dt);
+       kernel.updateSnakeColliders(time);
+     }}
     if(kernel.snake.sleepT>.6&&kernel.rng()<dt*1.4)
       kernel.spawnNote(kernel.snake.headPos.clone().add(new kernel.V3(kernel.rr(-1.5,1.5),2,kernel.rr(-1.5,1.5))));
     /* door, dummy, flags */

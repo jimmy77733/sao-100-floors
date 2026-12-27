@@ -5,6 +5,13 @@
  * 模型含 EXT_meshopt_compression，必須用共用 getSmartGltfLoader（shared/models/rig-loader.js，
  * 失敗時退 floor-001/glb-rig-loader.js）。fail-soft：?nomodels 關閉；單一模型失敗只略過該件，
  * 場景照常。尺寸以包圍盒正規化到目標高度（公尺），落地用本層 groundH（無則 y=0）。
+ *
+ * 2026-12-27 修復第 1 項：市集 3 位膠囊假人換共用商人 NPC GLB
+ * （npcs/npc_potion_crystal_merchant、npc_intel_ranger、npc_blacksmith_marla，
+ * 引用 ../../../../shared/models/ 不複製檔案）。授權 CC BY-SA 4.0：
+ * 原作者與 AI 協作標註見 docs/shared/models/README.md，本層 README 同步署名。
+ * 載入成功才 crowdHide 對應程序化人物；失敗保留程序化人物（非膠囊）。
+ * 每件約 2.5MB，逐件延遲載入、90m 外距離隱藏，避免首幀與遠景成本。
  */
 let kernel;
 const ITEMS=[
@@ -21,9 +28,10 @@ const ITEMS=[
   "file": "landmarks/landmark_boss_room_bronze_doors.glb",
   "label": "Boss房青銅雙開巨門",
   "x": -30,
-  "z": -126,
+  "z": -127.1,
   "ry": 0,
-  "h": 9
+  "h": 8.2,
+  "yOff": 1.15
  },
  {
   "file": "props/prop_labyrinth_iron_chest_closed.glb",
@@ -44,6 +52,24 @@ const ITEMS=[
   "yOff": 1.6,
   "float": 1,
   "spin": 1
+ },
+ {
+  "file": "npcs/npc_potion_crystal_merchant.glb",
+  "label": "藥水結晶商人",
+  "x": -5.5, "z": -8.2, "ry": 3.14, "h": 1.72, "r": 0.42,
+  "npc": 1, "crowdIdx": 0
+ },
+ {
+  "file": "npcs/npc_intel_ranger.glb",
+  "label": "情報遊俠",
+  "x": 5.4, "z": -8.6, "ry": 3.0, "h": 1.74, "r": 0.42,
+  "npc": 1, "crowdIdx": 3
+ },
+ {
+  "file": "npcs/npc_blacksmith_marla.glb",
+  "label": "鍛造師瑪拉",
+  "x": 13.8, "z": -8.4, "ry": 3.3, "h": 1.7, "r": 0.42,
+  "npc": 1, "crowdIdx": 5
  }
 ];
 /** 純邏輯：目標高度正規化比例（可單元測試）。 */
@@ -80,15 +106,20 @@ export async function init(context){
           else if(kernel.solid)kernel.solid(it.x,it.z,it.r*2,it.r*2,gy,gy+it.h,it.ry||0);
           else if(kernel.collide)kernel.collide(it.x,it.z,it.r,{y0:gy,y1:gy+it.h,kind:'shared-model'});
         }catch(_e){}
-        if(it.float||it.spin||it.sway)animated.push({grp,baseY:gy,it,phase:i*1.7});
+        if(it.npc&&kernel.crowdHide)kernel.crowdHide(it.crowdIdx);
+        if(it.float||it.spin||it.sway||it.npc)animated.push({grp,baseY:gy,it,phase:i*1.7});
         console.info('[shared] 共用模型已放置',it.label,it.file);
       }catch(e){console.info('[shared] 共用模型放置失敗，略過',it.file,e);}
     },undefined,e=>console.info('[shared] 共用模型載入失敗，略過',it.file,e));
   },600+i*700)); // 逐件延遲，避免首幀同時解壓多個 GLB 卡頓
-  if(ITEMS.some(it=>it.float||it.spin||it.sway)){
+  if(ITEMS.some(it=>it.float||it.spin||it.sway||it.npc)){
     const t0=performance.now();
     const loop=()=>{const t=(performance.now()-t0)/1000;
       for(const a of animated){
+        if(a.it.npc&&kernel.P){ // NPC 距離隱藏（90m），省遠景 draw
+          const dx=kernel.P.pos.x-a.it.x,dz=kernel.P.pos.z-a.it.z;
+          a.grp.visible=dx*dx+dz*dz<8100;
+        }
         if(a.it.float)a.grp.position.y=a.baseY+Math.sin(t*1.4+a.phase)*.18;
         if(a.it.spin)a.grp.rotation.y=(a.it.ry||0)+t*.7;
         if(a.it.sway)a.grp.rotation.z=Math.sin(t*.9+a.phase)*.045;

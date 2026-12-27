@@ -22,6 +22,8 @@ function updateCamera(dt,time){
   }
   /* Boss 演出接管相機（進場運鏡/擊殺慢動作，見 boss-cinematic.js） */
   if(kernel.bossCineUpdate&&kernel.bossCineUpdate(dt,time))return;
+  /* 望遠鏡接管（systems/telescope.js）：目鏡眼位+FOV 拉近環視 */
+  if(kernel.telescopeCamera&&kernel.telescopeCamera(dt,time))return;
   kernel.P.camDist=kernel.damp(kernel.P.camDist,kernel.P.camDistT,6,dt);
   /* Gemini：對話雙人三分鏡——鏡頭移到 NPC→玩家軸線側前方 35°，
      同框兩人（注視點偏向 NPC）；對話結束自動回到跟隨鏡頭，不改移動/朝向狀態 */
