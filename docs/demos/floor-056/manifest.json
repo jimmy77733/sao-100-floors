@@ -238,7 +238,7 @@
       "file": "js/systems/audio.js",
       "title": "程序化音效",
       "desc": "風、蟲鳴、鋼鐵聲與原創搖籃曲",
-      "lines": 605,
+      "lines": 613,
       "from": 4819,
       "to": 4946
     },
@@ -246,7 +246,7 @@
       "file": "js/characters/player.js",
       "title": "玩家本體",
       "desc": "玩家狀態、劍光軌跡、空中衝刺殘影",
-      "lines": 133,
+      "lines": 135,
       "from": 4952,
       "to": 5015
     },
@@ -278,7 +278,7 @@
       "file": "js/systems/combat.js",
       "title": "戰鬥動作",
       "desc": "移動輸入、空中衝刺、劍技判定與傷害",
-      "lines": 364,
+      "lines": 378,
       "from": 5283,
       "to": 5478
     },
@@ -286,7 +286,7 @@
       "file": "js/systems/movement.js",
       "title": "玩家移動物理",
       "desc": "加速、跳躍、攻擊時間軸、步頻",
-      "lines": 242,
+      "lines": 253,
       "from": 5558,
       "to": 5650
     },
@@ -310,7 +310,7 @@
       "file": "js/characters/monster-ai.js",
       "title": "怪物智能",
       "desc": "感知狀態機、碎裂、掉落、蝴蝶",
-      "lines": 434,
+      "lines": 436,
       "from": 6162,
       "to": 6527
     },
@@ -334,7 +334,7 @@
       "file": "js/systems/camera.js",
       "title": "相機",
       "desc": "跟隨相機、碰撞拉近、震動",
-      "lines": 115,
+      "lines": 119,
       "from": 6715,
       "to": 6717
     },
@@ -358,7 +358,7 @@
       "file": "js/systems/loop.js",
       "title": "主迴圈",
       "desc": "每幀更新順序與驗收掛鉤 window.__floor56",
-      "lines": 203,
+      "lines": 213,
       "from": 6817,
       "to": 6954
     },
@@ -372,7 +372,7 @@
       "file": "js/systems/furniture.js",
       "title": "家具互動",
       "desc": "床躺/椅凳坐/櫃開/物品查看拾取（比照55層，池化櫃門與光暈）",
-      "lines": 205
+      "lines": 206
     },
     {
       "file": "js/systems/telescope.js",
