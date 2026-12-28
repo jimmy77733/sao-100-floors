@@ -369,7 +369,6 @@ function updateWorld(t,dt){
 
 function resize(){
   kernel.renderer.setSize(window.innerWidth,window.innerHeight);
-  if(kernel.postResize)kernel.postResize(window.innerWidth,window.innerHeight);
   kernel.camera.aspect=window.innerWidth/window.innerHeight;
   kernel.camera.updateProjectionMatrix();
   if(kernel.camera.aspect<0.8)kernel.camDist=Math.max(kernel.camDist,11);
@@ -489,6 +488,6 @@ window.__game={scene:kernel.scene,keys:kernel.keys,jump:kernel.jump,colliders:ke
   cam:function(yaw,pitch,dist){kernel.camYaw=yaw;if(pitch!==undefined)kernel.camPitch=pitch;
     if(dist)kernel.camDist=dist;updateCamera.init=false;},
   info:function(){return {calls:kernel.renderer.info.render.calls,
-    tris:kernel.renderer.info.render.triangles,fps:fpsShow,post:kernel.postState,bloom:!!kernel.useBloom,
+    tris:kernel.renderer.info.render.triangles,fps:fpsShow,
     pos:[kernel.player.pos.x,kernel.player.pos.y,kernel.player.pos.z],night:kernel.nightT,t:clockT}}};
 }

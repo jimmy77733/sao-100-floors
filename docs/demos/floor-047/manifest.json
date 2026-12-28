@@ -302,7 +302,7 @@
       "file": "js/world/assemble.js",
       "title": "世界建置",
       "desc": "分步建置流程與載入進度",
-      "lines": 48,
+      "lines": 47,
       "from": 5755,
       "to": 5756
     },
@@ -329,12 +329,6 @@
       "title": "精緻化接線",
       "desc": "合批接線 + env_tudor 遠景/env_fountain 粉白引用（CC BY-SA 署名見 README）",
       "lines": 133
-    },
-    {
-      "file": "js/world/lsystem-flora.js",
-      "title": "L-System 程序花叢",
-      "desc": "L-System 分枝花叢/灌木 + value-noise fBm 密度與色帶分區，merged geometry 2 draw calls，?pilot=0 關閉（2026-12-28 試點）",
-      "lines": 415
     }
   ],
   "css": [

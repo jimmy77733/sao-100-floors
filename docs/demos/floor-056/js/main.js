@@ -67,7 +67,7 @@ import * as m39 from './characters/geocrawler-ai.js';
 import * as m40 from './systems/daynight.js';
 import * as mSky from './systems/sky-system.js';
 import * as mSkyBridge from './systems/sky-bridge.js';
-import * as mAtmo from './world/atmosphere.js'; /* 大氣散射試點殼層（?atmo=0 關） */
+import * as mAtmo from './world/atmosphere.js'; /* 大氣散射殼層（?atmo=0 關） */
 import * as m41 from './systems/camera.js';
 import * as m42 from './core/quality.js';
 import * as m43 from './ui/start.js';

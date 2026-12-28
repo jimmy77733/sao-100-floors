@@ -14,15 +14,9 @@
       "file": "js/core/renderer.js",
       "title": "渲染器與場景",
       "desc": "WebGLRenderer、scene、camera、自適應畫質",
-      "lines": 85,
+      "lines": 84,
       "from": 233,
       "to": 261
-    },
-    {
-      "file": "js/core/postprocessing.js",
-      "title": "後製鏈試點",
-      "desc": "EffectComposer+RenderPass+UnrealBloomPass(threshold 0.85/strength 0.38)+OutputPass；?post=0/1/cinema，桌面開、手機/LOWPOWER/低FPS自動關，與 cinema 管線二選一不疊加",
-      "lines": 113
     },
     {
       "file": "js/world/sky.js",
@@ -260,7 +254,7 @@
       "file": "js/systems/loop.js",
       "title": "主迴圈",
       "desc": "每幀更新、戰鬥、相機、驗收掛鉤 window.__game",
-      "lines": 494,
+      "lines": 493,
       "from": 4437,
       "to": 4773
     },
@@ -308,7 +302,7 @@
     {
       "file": "css/shared-menu.css",
       "desc": "共用選單內容樣式、右下介面重排與 STATUS 側欄",
-      "lines": 72
+      "lines": 67
     },
     {
       "file": "css/expansion.css",

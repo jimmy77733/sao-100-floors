@@ -68,9 +68,8 @@ js/utils/         純函數工具
 | `landmarks.js` | 地標建築：噴泉、轉移門、教堂、旅館、回憶之丘花床 | 557 |
 | `vegetation.js` | 樹木：櫻花、綠樹、丘頂大樹、巨大花森林 | 143 |
 | `flower-sea.js` | 花海：多花種 InstancedMesh 與風吹波浪 | 254 |
-| `lsystem-flora.js` | L-System 分枝花叢 + 噪聲密度/色帶分區（merged 2 draw calls，`?pilot=0` 關） | 415 |
 | `ambient-animation.js` | 環境動畫：噴泉、旗幟、花海波浪等環境動態 | 183 |
-| `assemble.js` | 世界建置：分步建置流程與載入進度 | 48 |
+| `assemble.js` | 世界建置：分步建置流程與載入進度 | 46 |
 
 ### js/systems/ — 系統（碰撞/戰鬥/輸入/音效…）
 

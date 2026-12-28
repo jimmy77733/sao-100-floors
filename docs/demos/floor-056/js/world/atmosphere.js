@@ -1,5 +1,5 @@
 /**
- * 第 56 層 帕尼村與巨樹古道 — 大氣散射試點（Atmosphere Pilot, 2026-12-28）
+ * 第 56 層 帕尼村與巨樹古道 — 大氣散射（Atmosphere, 2026-12-28）
  * 職責：在既有天空（共用 sky-bridge / 本地 sky-system）之上疊一層大氣殼，
  *       補上 Three Geospatial（@takram/three-atmosphere + three-clouds, MIT, Beta）
  *       的方法精華，而不引入該函式庫本身：
@@ -11,7 +11,7 @@
  *            雙層視差、自陰影取樣（往太陽方位偏移取密度）、銀邊受光。
  * 為何不直接引 Three Geospatial：該庫為 Beta、需後製鏈深度整合與
  *       地圖 tiles 生態（three-geospatial），與本層 EffectComposer 舊鏈及
- *       手機預算衝突；試點先以單一 draw call 的殼層驗證視覺收益，
+ *       手機預算衝突；以單一 draw call 的殼層實作視覺收益，
  *       封裝在此模組後面，之後要換真庫只換本檔（見 skill references/20）。
  * 太陽方向單一來源：每幀讀共用天空 lighting.keyDir（無則 skyU.uSunDir，
  *       再無則 DirectionalLight 位置），霧色讀 scene.fog，夜晚程度讀 nightT，
@@ -183,7 +183,7 @@ export async function init(context) {
       vertexShader: "varying vec3 vDir;void main(){vDir=position;vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}",
       fragmentShader: fragmentShader(octaves),
     }));
-  mesh.name = "atmo-shell-pilot56";
+  mesh.name = "atmo-shell-56";
   mesh.frustumCulled = false;
   mesh.renderOrder = -9; // 天穹(-10)之上、場景之下；transparent 段以 depth test 被地形遮擋
   kernel.scene.add(mesh);

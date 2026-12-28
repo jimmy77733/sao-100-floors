@@ -30,7 +30,6 @@ kernel._mark("preinit");
   await step("正在鋪回憶之丘的白石…",kernel.buildShrine);
   await step("正在種櫻花與巨大花…",kernel.buildTrees);
   await step("正在灑花海…",()=>{window.__flowers=kernel.buildFlowers()});
-  await step("正在種 L-System 花叢…",()=>{if(kernel.buildLSystemFlora)kernel.buildLSystemFlora()}); // 2026-12-28 試點，?pilot=0 關；自有種子不擾動後續 rng
   await step("正在搭攀花棚架…",kernel.buildArtPolish); // 批次合併，須在 flushBatches 前
   await step("正在上漆與光影…",()=>{
     kernel.flushBatches();

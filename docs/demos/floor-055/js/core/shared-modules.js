@@ -25,9 +25,7 @@ export async function loadSharedModules(kernel, { floorNumber, floorTitle, light
     }
     return;
   }
-  // 光影管線：只在 ?post=cinema 或 EffectComposer 後製鏈建立失敗時載入，
-  // 與新 bloom 鏈二選一不疊加；?post=0／手機自動關／legacy／軟體渲染都不載入。
-  if (kernel.postState !== 'cinema' && kernel.postState !== 'failed') return;
+  // 光影管線：軟體渲染（無頭/低階）與 legacy 模式不啟用，維持原畫面與效能。
   if (q.get('lighting') === 'legacy' || kernel.LOWPOWER) return;
   try {
     const { createAincradCinemaPipeline } = await import('../../../floor-001/aincrad-lighting.js');
