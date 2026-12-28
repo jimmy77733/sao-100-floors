@@ -18,7 +18,7 @@
 - Boss 戰操作：**C 閃避**（無敵幀）、**V 按住格擋**（剛按下瞬間=彈反，君主失衡）、看地面紅色預警（前搖 ≥0.7 秒）、Switch 提示出現時全力輸出。場內機關都能用：拉**風箱**冷卻爐心（狂暴時逼提前排氣、暴露時延長弱點）、劍斬牆邊絞盤放**吊鉤重物**砸君主、開**熔爐閥門**噴火柱（自己別站進去）、擊碎**鑄錠堆**補給、擊碎**熔渣柱**壓低爐心熱量、北側**鍛爐餘燼**汲取後劍技傷害 +25%（機關就緒綠光/冷卻灰化提示）。勝利有 CONGRATULATIONS＋LA「鑄鐵君主之錘」＋討伐紀錄（localStorage），回塔門銷名後總部公告、商隊夜路恢復。
 - 手機：左下搖桿移動，右下按鈕操作，拖曳畫面轉視角。
 
-網址參數小開關：`?nolinkstart` 跳過登入過場、`?novfx` 關閉點擊特效、`?lighting=legacy` 退回原渲染畫面。
+網址參數小開關：`?nolinkstart` 跳過登入過場、`?novfx` 關閉點擊特效、`?post=0` 關後製直繪、`?post=1` 強制開 bloom、`?post=cinema` 走舊電影光影管線、`?lighting=legacy` 退回原渲染畫面。
 
 ## 目錄導覽
 
@@ -125,7 +125,7 @@ js/utils/         純函數工具
 |---|---|---|
 | LINK START 登入 | `../../../../shared/link-start-login.js` | 共用登入過場，玩家 ID 跨層保留 |
 | SAO VFX | `../../../../sao-vfx.js` | 點擊碎裂特效與菱形游標 |
-| aincrad-lighting | `../../../floor-001/aincrad-lighting.js` | 電影級光影管線（Contact AO + 線性 Bloom），失敗自動降級 |
+| aincrad-lighting | `../../../floor-001/aincrad-lighting.js` | 電影級光影管線（Contact AO + 線性 Bloom），只供 `?post=cinema` 或新後製鏈建立失敗時退回 |
 
 接入程式在 `js/core/shared-modules.js`，全部動態 import + 失敗降級：共用模組不在時場景照常運作。
 
@@ -134,7 +134,7 @@ js/utils/         純函數工具
 - 白龍戰尚未達多階段 Boss 標準（前搖、Switch、彈反等待補）；守層 Boss 裂谷鑄鐵君主已達該標準（見上）。
 - Boss 競技場在迷宮塔附屬鍛造平台（塔門互動傳送），非塔內實體房間；真機幀率/手感未確認。
 - 市中心 Draw Calls 約 122、訓練場寬景仍高，效能優化進行中。
-- 共用光影管線真實 GPU 預設啟用，?lighting=legacy 可退回；實機幀率待真機驗證。
+- 後製鏈試點桌面預設啟用（見下節），?post=0 可退回直繪、?post=cinema 可退回舊電影光影管線；實機幀率待真機驗證。
 - Three.js 由 CDN importmap 載入（與 floor-001 相同作法），離線開啟需要網路。
 
 ## 音訊（2026-12-15 新增）
@@ -225,3 +225,60 @@ BGM 與 NPC 作息跟著同一時鐘走；跨層導航時刻由 sessionStorage �
   `__game.night()` 同步天空時刻，不再被 sky RAF 覆寫。
 - 驗證：`node tests-review2.mjs`（第二包探針）、`node tests-expansion.mjs`、
   `node tests-buildings.mjs`、全檔 `node --check`。真機手感/幀率未確認。
+
+## 精緻化共用資產（2026-12-27，Jimmy 核准）
+
+`js/world/beautify-055.js` 以相對路徑引用公開庫共用資產（**不複製 GLB 進本層**），
+程序 fallback 先行、GLB 非同步升級取代；同款 InstancedMesh 合批、樹木 LOD1 遠景
+切換、距離隱藏、小道具不投陰影；無新增 PointLight。`?nobeautify` 可整組關閉對照。
+
+引用清單與署名（授權義務，勿刪）：
+
+- **winter-christmas-pack**（`../../shared/winter-christmas-pack/props/`）：幼松
+  `f090_alpine_pine_young`（+LOD1）、寬冠雪松 `f090_alpine_pine_wide`（+LOD1）、
+  花環燈柱 `f090_garland_pillar`、石火盆 `f090_brazier_stone`、雪堆
+  `f090_snowbank_a/b`、市集攤 `f090_stall_red/warm/green`。
+  作者 **Km**（第 90 層層主），**CC BY-SA 4.0**；AI 協作標註：基礎網格經
+  Tripo Studio（H3.5）AI 輔助生成，人工朝向審校、Blender 5.3 UV 焊接/減面、
+  LOD1 與 WebP 貼圖封裝。本層改作（佈置/合批/LOD 切換）以相同方式分享。
+- **floor-001 環境套組**（`../floor-001/models/env/`，經 `env-model-loader.js`
+  引用）：`env_fountain.glb` 廣場噴泉。**CC BY-SA 4.0**，原作者見 floor-001
+  assets README；AI 生成資產標註同上游。
+- **castle_stone PBR 貼圖**（`../floor-001/textures/pbr/`）：Poly Haven
+  `castle_brick_01` diff/normal/rough，**CC0**（見該目錄 `CREDITS_CC0.json`），
+  套用於城牆石材（MAT.stone/stoneTile），載入失敗保留程序石紋。
+- **shared/models**（`../../shared/models/`）：`npcs/npc_town_gate_guard.glb`
+  城門衛兵 ×2 守總部台階。**CC BY-SA 4.0**，署名見 shared/models manifest。
+  血盟盾衛 `npc_kob_shield_guard` 單件約 144k 三角面過重，本輪跳過（面數控制），
+  既有 NPC 改套 anime-pilot 方法的 toon 邊緣光（rim fresnel shader 注入，
+  方法參考 andrewtdiz/anime-pilot，MIT；未使用其角色造型/參考圖）。
+- 紅旗風吹 shader、噴泉水面/水幕 shader 為本層自寫（MIT，隨本層程式）。
+- NVIDIA SimReady 小道具：寫實工業風與本層不搭且需逐件減面烘焙管線，
+  本輪評估後跳過，不硬塞。
+
+## 後製鏈選型試點（2026-12-28）
+
+`js/core/postprocessing.js`：**EffectComposer + RenderPass + UnrealBloomPass +
+OutputPass**（結尾 OutputPass 做 ACES 色調映射與 sRGB 輸出，漏加畫面會灰／過曝）。
+參數 threshold 0.85（高）、strength 0.38（低）、radius 0.55，只讓雪光高光／
+火盆／技能劍光等高亮部發光；render target 明給 HalfFloat + 4x MSAA，
+避免比直繪（antialias）與舊 cinema 管線更鋸齒。色調維持既有 ACES 曝光 1.12。
+
+選型理由（兩套二選一、不混用）：
+
+- 本層原本沒有 EffectComposer（`kernel.composer` 是未接上的死掛鉤），桌面預設走
+  floor-001 自寫 aincrad-lighting 電影管線（Contact AO + 四分之一解析 bloom + 調色）。
+  試點新鏈啟用時**取代**它、不疊加（疊加會雙重 bloom／雙重調色且多一整套全螢幕 pass）；
+  舊管線保留為 `?post=cinema` A/B 逃生口與新鏈建立失敗時的退路。
+- 不用 pmndrs `postprocessing`：它是新專案優先選項，但本層是舊專案且 three 已釘
+  0.170.0 CDN importmap（`three/addons/` 現成）；再引一套 CDN 依賴要另釘版本、
+  驗相容，離線／CDN 失敗時多一個壞點。EffectComposer 與現有 three 同版同源，
+  且 56 層已有同款鏈（threshold 0.82／strength 0.42）可對照。
+- 代價要講明：新鏈沒有 cinema 管線的 Contact AO、暗角與電影調色，桌面預設畫面
+  會變「乾淨但少一層氛圍」；是否值得換，由試玩對照（`?post=1` vs `?post=cinema`
+  vs `?post=0`）決定，不滿意把 postprocessing.js 的預設改回 cinema 即可。
+
+降級：預設桌面開、手機（UA／粗指標小螢幕）與 LOWPOWER（軟體渲染）關；
+`?post=0` 強制關直繪、`?post=1` 強制開（截圖對照用，不受低 FPS 自動關閉影響）。
+自適應畫質先降解析度／關陰影約 8 秒仍 <29fps，自動關 bloom 且不自動重開。
+驗收掛鉤：`__game.info()` 含 `post` 狀態與 `bloom` 開關，draw calls 含全部 pass。

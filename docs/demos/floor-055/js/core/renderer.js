@@ -32,6 +32,7 @@ kernel.renderer.shadowMap.autoUpdate=false;
 
 kernel.renderer.toneMapping=kernel.THREE.ACESFilmicToneMapping;
 kernel.renderer.toneMappingExposure=1.12;
+kernel.renderer.info.autoReset=false; // context.renderFrame 每幀手動 reset，統計含後製 pass
 
 /* adaptive quality: software rasterisers get a lighter frame, real GPUs full quality */
 kernel.LOWPOWER = false;
