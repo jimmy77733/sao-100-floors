@@ -38,6 +38,16 @@ let models = {};
 let chip = null;
 
 function load() {
+  // aincrad-save 試點（A 方案）：武器持有/裝備留在 floor055_world.weapons，不進全域 inventory。
+  const bridge = kernel.sharedSave;
+  if (bridge && bridge.mode !== "legacy" && bridge.mode !== "pending") {
+    const p = bridge.world().weapons;
+    const owned = [...new Set(p.ownedWeapons.filter(id => WEAPONS.some(w => w.id === id)))];
+    if (!owned.includes("standard-sword")) owned.unshift("standard-sword");
+    state = { ownedWeapons: owned,
+      equippedWeapon: owned.includes(p.equippedWeapon) ? p.equippedWeapon : "standard-sword" };
+    return;
+  }
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (raw) {
@@ -50,7 +60,12 @@ function load() {
     }
   } catch (e) { /* 存檔損壞用預設，不擋遊戲 */ }
 }
-function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) { /* 儲存空間不足/隱私模式：略過，不擋遊戲 */ } }
+function save() {
+  const handled = kernel.sharedSave?.persist({ weapons: state });
+  if (!handled) {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) { /* 儲存空間不足/隱私模式：略過，不擋遊戲 */ }
+  }
+}
 
 function bossLocked() {
   return !!(kernel.bossFightActive || kernel.bossState?.active ||
@@ -377,7 +392,7 @@ function equip(id, silent) {
   return { ok: true };
 }
 
-function buy(id) {
+async function buy(id) {
   if (bossLocked()) {
     kernel.toast("Boss 戰中不可購買武器", "先脫離戰鬥再購買。", 2.6);
     return { ok: false, msg: "Boss 戰中不可購買" };
@@ -388,9 +403,25 @@ function buy(id) {
     kernel.toast("柯爾不足", `${w.name} 需要 ${w.price.toLocaleString("en-US")} 柯爾，目前 ${p.col.toLocaleString("en-US")}。`, 3);
     return { ok: false };
   }
+  // 購買是一次性持有：w.claimReward 同筆扣 world.col＋登記持有，雙分頁同時買只扣一次。
+  const r = await kernel.sharedSave.claimReward(`weapon-${id}`, { col: -w.price }, (writer, next) => {
+    if (!next.weapons.ownedWeapons.includes(id)) next.weapons.ownedWeapons.push(id);
+  });
+  if (!r.ok) {
+    kernel.toast("購買未完成", "存檔已在其他分頁更換，這次沒有扣款。請重新整理。", 3.2);
+    return { ok: false };
+  }
+  if (!r.claimed) {
+    // 已在其他分頁買過（或 Boss 已掉落登記）：不重複扣款，同步持有後裝備。
+    if (!state.ownedWeapons.includes(id)) state.ownedWeapons.push(id);
+    save();
+    kernel.toast("已持有 · " + w.name, "這把武器已在其他分頁取得，沒有重複扣款。", 3.2);
+    equip(id, true);
+    return { ok: true, alreadyOwned: true };
+  }
   p.col -= w.price;
   state.ownedWeapons.push(id); save();
-  kernel.persistCol?.(); // 扣款同步寫入 sao055-expansion-v1，重整不免費
+  kernel.persistCol?.(); // 扣款同步寫入 floor055_world.col（差額合併），重整不免費
   kernel.refreshHUD?.(); kernel.sfx?.("chime");
   kernel.toast("購買完成 · " + w.name, `-${w.price.toLocaleString("en-US")} 柯爾 · 鍛造師 ${w.smith}`, 3.2);
   equip(id, true);
@@ -422,7 +453,7 @@ function renderShop() {
     b.innerHTML = `<span><b>${w.name}</b><small>${w.category} · ${w.weight_kg}kg · 耐久 ${w.durability_max} · ${w.balance} · 鍛造師 ${w.smith}<br>
       ${w.desc}<br>與目前（${cur.name}）相比：單發 ${pct(w.dmgMul / cur.dmgMul)} · 攻速 ${pct(w.speedMul / cur.speedMul)} · 距離 ${pct(w.rangeMul / cur.rangeMul)}</small></span>
       <span class="tag">${equipped ? "裝備中" : owned ? "已持有 · 裝備" : fmt(w.price) + " 柯爾"}</span>`;
-    b.addEventListener("click", () => { buy(w.id); renderShop(); });
+    b.addEventListener("click", async () => { await buy(w.id); renderShop(); });
     body.appendChild(b);
   });
 }

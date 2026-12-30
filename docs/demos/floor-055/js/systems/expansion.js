@@ -13,6 +13,7 @@ import {
   canClaimSupply, iceStep, onIce, doorGroups, doorLabel, doorWantOpen, iceStreakStep, interiorAt,
 } from "./expansion-logic.js";
 import { createMinigames } from "./minigames.js";
+import { chestRewardId, ICE_ALL_REWARD } from "./shared-save.js";
 
 let kernel;
 const SAVE_KEY = "sao055-expansion-v1";
@@ -39,6 +40,19 @@ function today() {
 }
 function loadState() {
   const def = { collected: { crystal: [], badge: [], ice: [], chest: [], view: [] }, fish: {}, supplyDay: null, revealed: false, col: null };
+  // aincrad-save 試點：共用存檔可用時以 floor055_world 為準（shared-save init 先於本模組）；
+  // 不可用（mode='legacy'）才讀舊鍵，舊鍵原文保留不刪。
+  const bridge = kernel.sharedSave;
+  if (bridge && bridge.mode !== "legacy" && bridge.mode !== "pending") {
+    const w = bridge.world();
+    def.collected = { ...def.collected, ...(w.expansion.collected || {}) };
+    def.fish = w.expansion.fish || {};
+    def.supplyDay = w.expansion.supplyDay || null;
+    def.revealed = !!w.expansion.revealed;
+    if (Number.isFinite(w.col)) def.col = w.col;
+    def.heal = w.heal; def.ingot = w.ingot;
+    return def;
+  }
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (raw) {
@@ -52,7 +66,15 @@ function loadState() {
 }
 function save() {
   if (S && kernel?.player && Number.isFinite(kernel.player.col)) S.col = kernel.player.col; // 每次存檔同步柯爾，買武器扣款不因重整回復
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* 儲存空間不足/隱私模式：略過，不擋遊戲 */ }
+  // 共用存檔：只送本頁片段，橋接以最新 world 逐欄合併（收集聯集、Col 差額）。
+  // 回 false（共用不可用）才退回舊鍵；frozen/dev 由橋接擋寫，不寫舊鍵。
+  const handled = kernel.sharedSave?.persist({
+    expansion: { collected: S.collected, fish: S.fish, supplyDay: S.supplyDay, revealed: S.revealed },
+    wallet: { col: kernel.player.col, heal: kernel.player.heal, ingot: kernel.player.ingot },
+  });
+  if (!handled) {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { /* 儲存空間不足/隱私模式：略過，不擋遊戲 */ }
+  }
 }
 
 function totals() {
@@ -87,9 +109,18 @@ function openSupply() {
       (buffs.active.length ? ` · 生效中：${buffs.active.map(b => b.label).join("、")}` : " · 無 Buff"),
     forgeLabel: S.buffs.forge && S.buffs.forge.until > expT ? "已強化" : "",
   }, {
-    claim() {
+    async claim() {
       const c2 = canClaimSupply({ supplyDay: S.supplyDay, questTaken: kernel.quest.supplyTaken }, today());
       if (!c2.ok) { kernel.toast("軍需庫", "今天的份額領過了。奧黛特的帳本記得清清楚楚。", 3); return; }
+      // 雙分頁同日只領一次：共用存檔以 patch 內最新 supplyDay 原子判定，領到才發獎。
+      const r = await kernel.sharedSave.claimSupply(today(),
+        { col: EXP_CFG.supply.rationCol, heal: EXP_CFG.supply.heal });
+      if (!r.ok) { kernel.toast("軍需庫", "存檔已在其他分頁更換，這次沒有領取。請重新整理。", 3.4); return; }
+      if (!r.claimed) {
+        S.supplyDay = today();
+        kernel.toast("軍需庫", "今天的份額已在其他分頁領過了。", 3);
+        openSupply(); return;
+      }
       S.supplyDay = today();
       kernel.quest.supply = true; kernel.quest.supplyTaken = true;
       p.heal += EXP_CFG.supply.heal; p.col += EXP_CFG.supply.rationCol; save();
@@ -268,14 +299,27 @@ function vista(id, openMapAfter) {
   if (first) kernel.gainRep(1, 0);
   if (openMapAfter) setTimeout(openMap, 650);
 }
-function openChest(c) {
-  c.opened = true;
-  const first = collectOnce(S.collected, "chest", c.id);
-  if (first) {
-    kernel.player.col += c.col;
-    kernel.player.heal += c.heal || 0;
-    if (c.ingot) kernel.player.ingot += c.ingot;
+async function openChest(c) {
+  const already = S.collected.chest.includes(c.id);
+  let first = false;
+  if (!already) {
+    // 一次性獎勵走 w.claimReward：發獎（Col/結晶/水晶錠寫入 world）與領取紀錄同筆，
+    // 雙分頁同時開也只發一次；領到才在本地加獎。
+    const r = await kernel.sharedSave.claimReward(chestRewardId(c.id),
+      { col: c.col, heal: c.heal || 0, ingot: c.ingot || 0 },
+      (w, next) => {
+        if (!next.expansion.collected.chest.includes(c.id)) next.expansion.collected.chest.push(c.id);
+      });
+    if (!r.ok) { kernel.toast(`開啟${c.name}`, "存檔已在其他分頁更換，這次沒有領取。請重新整理。", 4); return; }
+    first = r.claimed;
+    if (first) {
+      kernel.player.col += c.col;
+      kernel.player.heal += c.heal || 0;
+      if (c.ingot) kernel.player.ingot += c.ingot;
+    }
+    collectOnce(S.collected, "chest", c.id);
   }
+  c.opened = true;
   save(); refreshProgressUI(); kernel.refreshHUD();
   kernel.sfx("chime");
   kernel.burst(c.x, c.y + 1.2, c.z, 42, 0xffd98a, 3.4, 3);
@@ -347,9 +391,16 @@ function updateCollectibles(t, dt) {
             iceSession.add(it.id);
             const firstAll = collectOnce(S.collected, "ice", it.id);
             if (S.collected.ice.length >= 10 && firstAll) {
-              kernel.player.col += 6000;
-              kernel.toast("冰晶全收集！", "凍結之湖的冰晶集齊了，獎勵 6,000 柯爾。冰晶會慢慢重新凝結。", 4);
-              kernel.refreshHUD();
+              // 一次性獎勵走 w.claimReward，領到才加 Col（雙分頁/遷移補記都不重複發）。
+              kernel.sharedSave.claimReward(ICE_ALL_REWARD, { col: 6000 }).then((r) => {
+                if (r.ok && r.claimed) {
+                  kernel.player.col += 6000;
+                  kernel.toast("冰晶全收集！", "凍結之湖的冰晶集齊了，獎勵 6,000 柯爾。冰晶會慢慢重新凝結。", 4);
+                  kernel.refreshHUD(); save();
+                } else if (r.ok) {
+                  kernel.toast("冰晶全收集！", "全收集獎勵已經領過了。冰晶會慢慢重新凝結。", 4);
+                }
+              });
             } else kernel.toast("冰晶", `滑行收集 ${iceSession.size} / 10`, 1.8);
             if (iceSession.size >= 10 && mg.type() === "ice") mg.finishIce(false);
             if (iceSession.size >= 10) iceRespawnT = 75;
@@ -581,7 +632,9 @@ export function register(context) {
 export async function init(context) {
   kernel = context;
   S = loadState();
-  if (Number.isFinite(S.col)) kernel.player.col = S.col; // 還原持久化柯爾
+  if (Number.isFinite(S.col)) kernel.player.col = S.col; // 還原持久化柯爾（floor055_world.col，不碰全域 player.col）
+  if (Number.isFinite(S.heal)) kernel.player.heal = S.heal;
+  if (Number.isFinite(S.ingot)) kernel.player.ingot = S.ingot;
   S.buffs = {};
   tmpM = _m4(); tmpQ = new kernel.THREE.Quaternion();
   tmpE = new kernel.THREE.Euler(); tmpV = new kernel.V3(); tmpS = new kernel.V3(1, 1, 1);

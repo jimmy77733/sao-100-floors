@@ -259,10 +259,22 @@
       "to": 4773
     },
     {
+      "file": "js/systems/shared-save-world.js",
+      "title": "共用存檔 world 形狀與合併",
+      "desc": "floor055_world 形狀、舊鍵組裝、遷移合併、雙分頁逐欄合併（收集聯集/Col 差額）",
+      "lines": 203
+    },
+    {
+      "file": "js/systems/shared-save.js",
+      "title": "aincrad-save 試點橋接",
+      "desc": "S06 A 方案：只共用身分＋通關/獎勵紀錄，等級/Col/武器留 floor055_world；w.once 遷移、w.claimReward 一次性獎勵、onReplaced 停寫提示",
+      "lines": 377
+    },
+    {
       "file": "js/systems/weapon-shop.js",
       "title": "武器選擇與購買",
       "desc": "鍛造鋪武器架商店、已持有/裝備存檔、武器模型與攻速/距離/單發倍率",
-      "lines": 469
+      "lines": 484
     },
     {
       "file": "js/systems/furniture.js",

@@ -90,10 +90,16 @@ function buildUI() {
     document.body.appendChild(el);
     floats.push({ el, t: 0, x: 0, y: 0, z: 0 });
   }
-  try {
-    const r = JSON.parse(localStorage.getItem(C.recordKey) || "null");
-    if (r) record = r;
-  } catch (e) { /* localStorage 不可用時紀錄僅存本次 */ }
+  // aincrad-save 試點：Boss 紀錄留在 floor055_world.boss，通關/LA 紀錄另寫共用 progression。
+  const bridge = kernel.sharedSave;
+  if (bridge && bridge.mode !== "legacy" && bridge.mode !== "pending") {
+    record = { ...record, ...bridge.world().boss };
+  } else {
+    try {
+      const r = JSON.parse(localStorage.getItem(C.recordKey) || "null");
+      if (r) record = r;
+    } catch (e) { /* localStorage 不可用時紀錄僅存本次 */ }
+  }
   B.cleared = record.clears > 0;
 }
 
@@ -705,7 +711,7 @@ function breakPile(pile) {
     kernel.player.heal += 1; extra = " · 回復結晶 ×1";
   }
   kernel.toast("鑄錠堆擊碎", `${col.toLocaleString("en-US")} 柯爾${extra}`, 2.4);
-  kernel.refreshHUD();
+  kernel.refreshHUD(); kernel.persistCol?.();
 }
 
 function breakSlag(slag) {
@@ -717,7 +723,7 @@ function breakSlag(slag) {
   if (B.active && !B.overheated) B.heat = Math.max(0, B.heat - C.arenaProps.slagPillar.heatCut);
   kernel.player.col += C.arenaProps.slagPillar.col;
   kernel.toast("熔渣柱擊碎", `蒸汽噴湧壓低爐心熱量 · ${C.arenaProps.slagPillar.col} 柯爾`, 2.4);
-  kernel.refreshHUD(); refreshBossBar();
+  kernel.refreshHUD(); refreshBossBar(); kernel.persistCol?.();
 }
 function useBuff() {
   const buff = kernel.bossPolish.buff;
@@ -737,7 +743,7 @@ function killMinion(m) {
   kernel.burst(m.x, A.y + 1.2, m.z, 56, 0x9fd4f0, 6, 3.6);
   kernel.player.col += C.minion.col;
   kernel.toast("鑄鐵蠍擊破", `${C.minion.col.toLocaleString("en-US")} 柯爾`, 2);
-  kernel.refreshHUD();
+  kernel.refreshHUD(); kernel.persistCol?.();
 }
 
 /* ================= 劇情：出征登記 / 進場 / 離開 / 勝利公告 ================= */
@@ -840,19 +846,44 @@ function startVictory() {
   clearTelegraphs(); /* 熔雨前搖/下落中擊殺也不留紅圈 */
   minions.forEach(m => { if (!m.dead) killMinion(m); });
   const secs = Math.round(B.fightT);
-  const first = record.clears === 0;
   record.clears += 1;
-  const droppedWeapon = kernel.grantWeapon?.("ironlord-hammer", "boss"); // Boss 掉落（商店亦可購買）
   record.best = record.best === null ? secs : Math.min(record.best, secs);
-  if (first) record.la = true;
-  try { localStorage.setItem(C.recordKey, JSON.stringify(record)); } catch (e) { /* 忽略 */ }
   B.cleared = true;
-  const col = first ? C.reward.col : C.reward.repeatCol;
-  kernel.player.col += col;
-  if (first) kernel.player.ingot += C.reward.ingot;
+  // 結算同筆 patch：clearBoss（解鎖 56）＋首通 w.claimReward（Col/水晶錠/LA/武器只發一次）
+  // 或重複獎勵；Col/武器/Boss 紀錄留在 floor055_world。legacy/dev 退回原本邏輯。
+  const settlePromise = (async () => {
+    const r = await kernel.sharedSave.settleBoss({
+      firstCol: C.reward.col, repeatCol: C.reward.repeatCol, ingot: C.reward.ingot,
+      weaponId: "ironlord-hammer", record: { ...record },
+    });
+    if (r.legacy || r.dev) {
+      const first = record.clears === 1;
+      const droppedWeapon = kernel.grantWeapon?.("ironlord-hammer", "boss"); // Boss 掉落（商店亦可購買）
+      if (first) record.la = true;
+      const col = first ? C.reward.col : C.reward.repeatCol;
+      kernel.player.col += col;
+      if (first) kernel.player.ingot += C.reward.ingot;
+      if (r.legacy) {
+        try { localStorage.setItem(C.recordKey, JSON.stringify(record)); } catch (e) { /* 忽略 */ }
+        kernel.persistCol?.();
+      }
+      return { ok: true, first, col, droppedWeapon };
+    }
+    if (!r.ok) {
+      kernel.toast("討伐完成", "存檔已在其他分頁更換，這次結算沒有寫入。請重新整理。", 4);
+      return { ok: false, first: false, col: 0, droppedWeapon: false };
+    }
+    if (r.first) record.la = true;
+    if (r.droppedWeapon) kernel.grantWeapon?.("ironlord-hammer", "boss");
+    kernel.player.col += r.col;
+    if (r.first) kernel.player.ingot += C.reward.ingot;
+    return r;
+  })();
   kernel.gainRep(3, 1);
   kernel.refreshHUD();
-  setTimeout(() => {
+  setTimeout(async () => {
+    const { first, col, droppedWeapon } = await settlePromise;
+    kernel.refreshHUD();
     ui.congrats.querySelector("#bcLA").textContent = first
       ? `Last Attack Bonus：${C.reward.la}` : "再次討伐完成（LA 已領取）";
     ui.congrats.querySelector("#bcDetail").textContent =

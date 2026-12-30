@@ -49,6 +49,7 @@ import * as x2 from './world/exploration.js';
 import * as x3 from './ui/expansion-ui.js';
 import * as x4 from './systems/npc-schedule.js';
 import * as x5 from './systems/expansion.js';
+import * as mSave from './systems/shared-save.js'; /* aincrad-save 試點橋接（S06 A 方案） */
 import * as mFurniture from './systems/furniture.js';
 import * as m32 from './characters/boss-ironlord.js';
 import * as mPolish from './systems/boss-polish.js';
@@ -61,7 +62,7 @@ import * as mSharedHud from './ui/shared-hud.js';
 import * as mSharedModels from './world/shared-models.js';
 import * as mBeautify from './world/beautify-055.js';
 
-const modules = [mSharedMenu, m0, m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12, m13, mArt, m14, m15, m16, m17, m18, m19, m20, m21, m22, m23, m24, m25, m26, m27, m28, m29, m30, mSky, mSkyBridge, x1, x2, x3, x4, x5, mFurniture, m32, m33, mWeapon, mSkillVfx, m31, mSharedHud, mSharedModels, mBeautify];
+const modules = [mSharedMenu, m0, m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12, m13, mArt, m14, m15, m16, m17, m18, m19, m20, m21, m22, m23, m24, m25, m26, m27, m28, m29, m30, mSky, mSkyBridge, x1, x2, x3, x4, mSave, x5, mFurniture, m32, m33, mWeapon, mSkillVfx, m31, mSharedHud, mSharedModels, mBeautify];
 
 // 原單檔把 Three.js 與 addons 打包成全域 THREE；模組版用 importmap 載入，
 // 再組回同形狀的物件，場景程式碼一行不用改。

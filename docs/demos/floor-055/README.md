@@ -15,7 +15,7 @@
 - 空中可連續衝刺，每段耗耐力、須等上一段結束。
 - 白天去雪原巢穴採水晶錠，夜裡白龍會醒來——採集或戰鬥自己選。
 - **守層 Boss**：東峽谷迷宮塔門向東門守衛妮雅辦理出征登記（克拉帝爾事件後總部新規），再進熔爐競技場挑戰「裂谷鑄鐵君主・巴爾幹」——原著未描寫的原創 Boss，概念先驅 @roblox01011 初稿（Issue #42），7 條血分段、三階段、過熱狂暴→熱浪排氣（站鐵砧安全圈）→核心暴露傷害加倍；第三階段新增全場熔雨（落點圈預警、鐵砧藍圈安全）。進場有運鏡介紹（任意鍵/點擊可跳過，重打縮短），破條掉甲片、裂紋熔光累積，擊殺慢動作結算、死亡專屬結算畫面。
-- Boss 戰操作：**C 閃避**（無敵幀）、**V 按住格擋**（剛按下瞬間=彈反，君主失衡）、看地面紅色預警（前搖 ≥0.7 秒）、Switch 提示出現時全力輸出。場內機關都能用：拉**風箱**冷卻爐心（狂暴時逼提前排氣、暴露時延長弱點）、劍斬牆邊絞盤放**吊鉤重物**砸君主、開**熔爐閥門**噴火柱（自己別站進去）、擊碎**鑄錠堆**補給、擊碎**熔渣柱**壓低爐心熱量、北側**鍛爐餘燼**汲取後劍技傷害 +25%（機關就緒綠光/冷卻灰化提示）。勝利有 CONGRATULATIONS＋LA「鑄鐵君主之錘」＋討伐紀錄（localStorage），回塔門銷名後總部公告、商隊夜路恢復。
+- Boss 戰操作：**C 閃避**（無敵幀）、**V 按住格擋**（剛按下瞬間=彈反，君主失衡）、看地面紅色預警（前搖 ≥0.7 秒）、Switch 提示出現時全力輸出。場內機關都能用：拉**風箱**冷卻爐心（狂暴時逼提前排氣、暴露時延長弱點）、劍斬牆邊絞盤放**吊鉤重物**砸君主、開**熔爐閥門**噴火柱（自己別站進去）、擊碎**鑄錠堆**補給、擊碎**熔渣柱**壓低爐心熱量、北側**鍛爐餘燼**汲取後劍技傷害 +25%（機關就緒綠光/冷卻灰化提示）。勝利有 CONGRATULATIONS＋LA「鑄鐵君主之錘」＋討伐紀錄（floor055_world，通關/LA 另記共用存檔），回塔門銷名後總部公告、商隊夜路恢復。
 - 手機：左下搖桿移動，右下按鈕操作，拖曳畫面轉視角。
 
 網址參數小開關：`?nolinkstart` 跳過登入過場、`?novfx` 關閉點擊特效、`?lighting=legacy` 退回原渲染畫面。
@@ -178,12 +178,44 @@ js/utils/         純函數工具
 | `js/systems/minigames.js` | 鍛造/訓練/冰晶/釣魚小遊戲狀態機 |
 | `js/systems/npc-schedule.js` | NPC 作息：街道節點圖路徑、進出建築、室內活動點 |
 | `js/systems/expansion.js` | 擴充主系統：存檔/Buff/門/燈光池/面板結算/探索/機關/冰滑 |
+| `js/systems/shared-save.js` + `shared-save-world.js` | aincrad-save 試點橋接（S06 A 方案）與 world 合併邏輯 |
+| `tests-shared-save.mjs` | 存檔試點驗證（`node tests-shared-save.mjs`，Node 模擬雙分頁） |
 | `js/ui/expansion-ui.js` + `css/expansion.css` | 時機條、Buff 列、軍需/食堂/探索地圖面板 |
 | `tests-expansion.mjs` | 邏輯測試（`node tests-expansion.mjs`） |
 
 想改數值去 `expansion-logic.js` 的 `EXP_CFG`；想改 NPC 作息去 `SCHEDULES` 與
 `npc-schedule.js` 的 `PLACES`；建築室內家具在 `town.js` 的 `furnish()`。
 
+
+## 共用存檔試點（aincrad-save，S06 A 方案，2026-12-30）
+
+只共用身分（`player.handle`）＋通關/獎勵領取紀錄（`cleared_bosses`、
+`last_attack_bonuses`、`reward_claims`）；等級（顯示 Lv74）、Col（起始 128,400）、
+武器持有/裝備、收集/魚圖鑑/補給日期/Boss 紀錄全部留在 `floor055_world`，
+不寫全域 `player.col` / `player.level` / `inventory`，物價與數值不變。
+跨層 Col/武器流通等社群經濟規格定案後再議。
+
+| 舊 localStorage 鍵 | 遷移去向 |
+|---|---|
+| `sao055-expansion-v1`（收集/魚圖鑑/補給日期/Col） | `floor055_world.expansion` + `floor055_world.col` |
+| `sao055-weapons-v1`（owned/equipped） | `floor055_world.weapons` |
+| `sao055-boss-ironlord`（clears/best/la） | `floor055_world.boss`；clears>0 補 `clearBoss()`，la=true 補 `addLastAttackBonus('la-f055-ironlord-hammer')` |
+| `sao-audio-055`（音量/語音） | 留在本地，不遷移 |
+
+- 舊三鍵以 `w.once('old-save-v1')` 一次性遷移，舊鍵保留不刪、遷移後不再寫入；
+  已開寶箱/冰晶全收集/Boss 首通在遷移時補記 `claimReward`，不重複發獎。
+  曾全部重新開始者會先詢問是否帶入舊進度。
+- 一次性獎勵（寶箱 `chest-<id>`、冰晶全收集 `ice-all-10`、Boss 首通
+  `boss-first-clear`）走 `w.claimReward`，發獎與紀錄同筆寫入；
+  每日軍需以 patch 內最新 `supplyDay` 原子判定，同日雙分頁只領一次。
+- 雙分頁逐欄合併：收集聯集、魚圖鑑取大、Col/回復結晶/水晶錠與 Boss 通關次數
+  用差額，不把開頁快照整份寫回。
+- 他分頁重新開始/匯入時：基底含上游 #1110，aincrad-save 預設就會保護
+  未接 `onReplaced` 的舊分頁（降級記憶體、不把舊進度寫回正式主檔）；
+  本層仍接 `onReplaced` 做停寫＋重載提示，也不退回寫舊鍵。共用存檔壞掉/版本太新/讀不到時退回舊鍵續存，
+  共用主檔不動；`?dev=1` 唯讀試玩不寫任何存檔。
+- 驗證：`node tests-shared-save.mjs`（真實 save.js + memoryAdapter 雙 session
+  模擬雙分頁，10 項，含 #1110 預設保護）。瀏覽器 IndexedDB 真雙分頁與真機仍待人工驗證。
 
 ## 共用天空系統（Shared Sky System）
 

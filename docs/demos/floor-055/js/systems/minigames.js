@@ -109,7 +109,7 @@ export function createMinigames(env) {
       `命中 ${hits} 次　最高連段 ${best}　得分 ${r.score}` +
       (r.col ? `　獎勵 ${r.col.toLocaleString("en-US")} 柯爾` : "") +
       (r.buff ? "　攻擊 +10%（150 秒）" : ""), 4.4);
-    kernel.sfx("chime"); kernel.refreshHUD(); env.applyBuffs();
+    kernel.sfx("chime"); kernel.refreshHUD(); env.applyBuffs(); env.save(); // Col 獎勵即時存檔
   }
 
   function startIceChallenge() {
@@ -128,7 +128,7 @@ export function createMinigames(env) {
       kernel.player.col += 8000;
       env.addBuff("ice", "冰湖疾風 移動+14%", { speed: 1.14 }, 180);
       kernel.toast("冰晶挑戰完成！", `10/10 全收集　獎勵 8,000 柯爾　移動 +14%（180 秒）`, 4.2);
-      kernel.sfx("chime"); kernel.refreshHUD(); env.applyBuffs();
+      kernel.sfx("chime"); kernel.refreshHUD(); env.applyBuffs(); env.save(); // Col 獎勵即時存檔
     } else {
       kernel.toast(abandoned ? "冰晶挑戰中止" : "時間到", `收集 ${got} / 10 顆冰晶。再試一次，記得提早煞車——雖然冰上煞不住。`, 3.6);
     }
