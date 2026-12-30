@@ -39,6 +39,15 @@ const byId = id => WEAPONS.find(w => w.id === id) || WEAPONS[0];
 let state = { owned: ['dew-blade'], equipped: 'dew-blade' };
 
 function load() {
+  // aincrad-save（A 方案）：武器持有/裝備留在 floor047_world.weapons，不進全域 inventory。
+  const bridge = kernel.sharedSave;
+  if (bridge && bridge.mode !== 'legacy' && bridge.mode !== 'pending') {
+    const p = bridge.world().weapons;
+    const owned = [...new Set(p.owned.filter(id => WEAPONS.some(w => w.id === id)))];
+    if (!owned.includes('dew-blade')) owned.unshift('dew-blade');
+    state = { owned, equipped: owned.includes(p.equipped) ? p.equipped : 'dew-blade' };
+    return;
+  }
   try {
     const raw = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
     if (raw && typeof raw === 'object') {
@@ -51,7 +60,12 @@ function load() {
   } catch (e) { /* 存檔損壞退回起始武器，不擋遊戲 */ }
 }
 function save() {
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) { /* localStorage 不可用（隱私模式/配額）時略過，不擋遊戲 */ }
+  // 共用存檔：武器片段逐欄合併（持有聯集）；回 false（共用不可用）才退回舊鍵，
+  // frozen/dev 由橋接擋寫，不寫舊鍵。
+  const handled = kernel.sharedSave?.persist({ weapons: state });
+  if (!handled) {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) { /* localStorage 不可用（隱私模式/配額）時略過，不擋遊戲 */ }
+  }
 }
 
 const current = () => byId(state.equipped);
@@ -353,8 +367,11 @@ function grant(id, silent) {
 }
 const snapshot = () => ({ owned: [...state.owned], equipped: state.equipped });
 function restore(snap) {
+  // 旅館讀檔用：武器取「目前持有 ∪ 快照」，永遠不移除已取得的武器
+  // （存檔後 Boss 掉落的繁花女王之冠/買到的武器讀檔後仍在），裝備回到快照。
   if (!snap || !Array.isArray(snap.owned)) return false;
-  const owned = [...new Set(snap.owned.filter(id => WEAPONS.some(w => w.id === id)))];
+  const owned = [...new Set([...state.owned,
+    ...snap.owned.filter(id => WEAPONS.some(w => w.id === id))])];
   if (!owned.includes('dew-blade')) owned.unshift('dew-blade');
   state.owned = owned;
   state.equipped = owned.includes(snap.equipped) ? snap.equipped : 'dew-blade';
@@ -369,7 +386,7 @@ function equip(id) {
   if (kernel.Snd?.ui) kernel.Snd.ui();
   return true;
 }
-function buy(id) {
+async function buy(id) {
   const w = byId(id);
   if (bossLocked()) { kernel.toast('Boss 戰中不可購買武器', 'WEAPON LOCK', 2400); return; }
   if (state.owned.includes(id)) { equip(id); return; }
@@ -378,9 +395,25 @@ function buy(id) {
       kernel.player.col.toLocaleString() + '）', 'WEAPON SHOP', 3200);
     return;
   }
+  // 購買是一次性持有：w.claimReward 同筆扣 world.col＋登記持有，
+  // 雙分頁同時買只扣一次；已在別頁買過/Boss 已掉落登記則不重複扣款。
+  const r = await kernel.sharedSave.claimReward('weapon-' + id, { col: -w.price },
+    (writer, next) => { if (!next.weapons.owned.includes(id)) next.weapons.owned.push(id); });
+  if (!r.ok) {
+    kernel.toast('存檔已在其他分頁更換，這次沒有扣款。請重新整理。', 'WEAPON SHOP', 3200);
+    return;
+  }
+  if (!r.claimed) {
+    if (!state.owned.includes(id)) state.owned.push(id);
+    save();
+    kernel.toast('已持有「' + w.name + '」，沒有重複扣款', 'WEAPON SHOP', 3200);
+    equip(id);
+    kernel.openChoices('花冠工坊・武器櫃', shopItems());
+    return;
+  }
   kernel.player.col -= w.price;
   grant(id, true);
-  if (kernel.saveExpansion) kernel.saveExpansion(); // 扣款同步寫回 expansion 存檔（col），重整不免費拿
+  if (kernel.saveExpansion) kernel.saveExpansion(); // 扣款同步存檔（world.col 差額），重整不免費拿
   kernel.updateHUD();
   if (kernel.Snd?.coin) kernel.Snd.coin();
   equip(id); // 購買後直接裝備，toast 顯示已裝備

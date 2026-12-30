@@ -8,14 +8,23 @@
 * groundH, localToWorld, nightT, npcs, openChoices, openDialogue, player, prepGeo,
 * quest, rr, scene, Snd, started, toast, updateHUD
 * 匯出（kernel 共享）：buildExpansion, expansionInteract, expansionState,
-* saveExpansion, toggleDoor, updateExpansion
+* saveExpansion, persistCol, toggleDoor, updateExpansion
+* 存檔（aincrad-save A 方案）：共用存檔可用時以 floor047_world 為準
+* （shared-save init 先於本模組），不可用才退回舊鍵 sao_f47_v2_save。
 */
+import { chestRewardId, GREENHOUSE_FIRST_REWARD } from "./shared-save.js";
 
 let kernel;
 let state, doors = [], doorMesh = null, teaStoryI = 0, waterCd = 0, fireCd = 0;
 let insideId = null;
 
 function loadState() {
+const bridge = kernel.sharedSave;
+if (bridge && bridge.mode !== 'legacy' && bridge.mode !== 'pending') {
+// aincrad-save：收集/旅館存檔在 floor047_world.expansion、Col 在 floor047_world.col
+const w = bridge.world();
+state = { ...kernel.ExpansionLogic.defaultSave(), ...w.expansion, col: w.col };
+} else {
 try {
 const L = kernel.ExpansionLogic;
 const raw = JSON.parse(localStorage.getItem(L.SAVE_KEY)
@@ -23,12 +32,23 @@ const raw = JSON.parse(localStorage.getItem(L.SAVE_KEY)
 state = L.mergeSave(raw);
 try { localStorage.setItem(L.SAVE_KEY, JSON.stringify(state)); } catch (e) {}
 } catch (e) { state = kernel.ExpansionLogic.defaultSave();}
+}
 kernel.expansionState = state;
 if (Number.isFinite(state.col) && kernel.player) kernel.player.col = state.col; // 讀回持久化柯爾
 }
 function saveExpansion() {
+if (!state) return;
 if (kernel.player) state.col = kernel.player.col; // 每次存檔同步柯爾，購買扣款不因重整回復
+// 共用存檔：只送本頁片段，橋接以最新 world 逐欄合併（收集聯集、計數/Col 差額、
+// 開關與旅館存檔只在本頁改過時套用）。回 false（共用不可用）才退回舊鍵；
+// frozen/dev 由橋接擋寫，不寫舊鍵（避免舊進度復活）。
+const { col, ...expansion } = state;
+const handled = kernel.sharedSave?.persist({
+  expansion, wallet: { col: kernel.player ? kernel.player.col : col },
+});
+if (!handled) {
 try { localStorage.setItem(kernel.ExpansionLogic.SAVE_KEY, JSON.stringify(state));} catch (e) {}
+}
 }
 
 /* ---------- 門（全部建築共用一個 InstancedMesh = 1 draw call） ---------- */
@@ -158,6 +178,7 @@ kernel.openChoices('晨露花店', items.map(([name, price]) => [name, price + '
 if (kernel.player.col < price) { kernel.toast('Col 不足', ''); return;}
 kernel.player.col -= price;
 if (kernel.giveFlower) kernel.giveFlower(name); else kernel.player.hasFlower = name;
+saveExpansion(); // 扣款同步存檔（共用 world.col 差額），重整不回復
 kernel.updateHUD(); kernel.Snd.coin();
 kernel.toast('獲得「' + name + '」', 'ITEM GET');
 }]));
@@ -174,6 +195,7 @@ kernel.openChoices('花茶館・品茶聽故事', teas.map(([name, price, heal])
 [name, price + ' Col', () => {
 if (kernel.player.col < price) { kernel.toast('Col 不足', ''); return;}
 kernel.player.col -= price;
+saveExpansion(); // 扣款同步存檔
 kernel.player.hp = Math.min(kernel.player.maxhp, kernel.player.hp + heal);
 kernel.player.buff = Math.max(kernel.player.buff, 60);
 const story = TEA_STORIES[teaStoryI++ % TEA_STORIES.length];
@@ -192,7 +214,7 @@ const out = inn? kernel.doorWorld(inn).out: { x: kernel.player.pos.x, z: kernel.
 state.innSave = { x: out.x, z: out.z, yaw: kernel.player.yaw, hp: kernel.player.maxhp,
 col: kernel.player.col, weapons: kernel.weaponShop?.snapshot?.() || null,
 stage: kernel.quest.stage,
-at: new Date().toLocaleString('zh-TW')};
+at: new Date().toLocaleString('zh-TW'), savedAt: Date.now()};
 saveExpansion(); kernel.updateHUD(); kernel.Snd.ui();
 kernel.burst(kernel.player.pos.x, kernel.player.y + 1.5, kernel.player.pos.z, 36, 0xa8e8b8, 2, 1.3, 0.8, 1.5);
 kernel.openDialogue('庭園旅館', 'SAVE POINT', [
@@ -208,10 +230,11 @@ const s = state.innSave;
 kernel.player.pos.set(s.x, 0, s.z);
 kernel.player.y = kernel.groundH(s.x, s.z);
 kernel.player.hp = Math.max(1, s.hp || kernel.player.maxhp);
-// col 與武器必須一起還原，否則存檔後買武器再讀檔可白拿；舊存檔無武器快照時不還原 col
-if (s.weapons && kernel.weaponShop?.restore?.(s.weapons)) kernel.player.col = s.col;
+// 讀檔只還原位置/HP：武器取「目前持有 ∪ 快照」（存檔後 Boss 掉落的繁花女王之冠
+// 與買到的武器不消失），Col 保留目前值（存檔後收入不沒收、支出不退費白拿）。
+if (s.weapons) kernel.weaponShop?.restore?.(s.weapons);
 saveExpansion(); kernel.updateHUD(); kernel.Snd.warp();
-kernel.toast('已讀取存檔（' + (s.at || '') + '）', 'LOAD');
+kernel.toast('已讀取存檔（' + (s.at || '') + '）武器與柯爾保留目前進度', 'LOAD');
 }]);
 kernel.openChoices('庭園旅館櫃檯', items);
 }
@@ -235,15 +258,20 @@ setTimeout(() => { kernel.Snd.bell(); kernel.anim.bellSwing = 0.9;}, 2500);
 kernel.anim.birdScatter = 6;
 kernel.toast('鐘聲傳遍了整座繁花之城', 'CHAPEL BELL');
 }
-function waterGreenhouse() {
+async function waterGreenhouse() {
 if (waterCd > 0) { kernel.toast('花苞還在吸收水分（' + Math.ceil(waterCd) + ' 秒）', 'GREENHOUSE'); return;}
 waterCd = 25;
 const bloom = kernel.anim.greenhouseBloom;
 if (bloom) bloom.target = 1.35;
 state.greenhouseBlooms++;
 state.rareFlowers = (state.rareFlowers || 0) + 1; // 稀有花材：串花冠工坊插花提升上限
-const first = state.greenhouseBlooms === 1;
+let first = state.greenhouseBlooms === 1;
+if (first) {
+// 溫室首開 150 Col 是一次性獎勵：claimReward 同筆發獎，雙分頁只發一次
+const r = await kernel.sharedSave.claimReward(GREENHOUSE_FIRST_REWARD, { col: 150 });
+first = r.ok && r.claimed;
 if (first) kernel.player.col += 150;
+}
 saveExpansion(); kernel.updateHUD();
 kernel.Snd.noise(0.08, 0.9, 0.2, 2400, 900, 0.8);
 setTimeout(() => kernel.Snd.bloom(), 700);
@@ -297,13 +325,19 @@ return fresh;
 }
 
 /* ---------- 探索結算 ---------- */
-function openChest(c) {
+async function openChest(c) {
 if (state.chests.includes(c.id)) { kernel.toast('寶箱已經開過了', 'CHEST'); return;}
+// 一次性獎勵走 w.claimReward：發獎（world.col）與寶箱登記同筆，雙分頁/遷移補記都不重複發
+const r = await kernel.sharedSave.claimReward(chestRewardId(c.id), { col: c.reward },
+  (w, next) => { if (!next.expansion.chests.includes(c.id)) next.expansion.chests.push(c.id); });
+if (!r.ok) { kernel.toast('存檔已在其他分頁更換，這次沒有領取。請重新整理。', 'CHEST'); return;}
 state.chests.push(c.id);
-kernel.player.col += c.reward;
+if (r.claimed) kernel.player.col += c.reward;
 saveExpansion(); kernel.updateHUD(); kernel.Snd.coin();
 kernel.burst(c.x, c.y + 1.1, c.z, 46, 0xffd23e, 2.6, 1.6, -1.4, 2.2);
-kernel.toast(c.name + '：獲得 ' + c.reward + ' Col（寶箱 ' + state.chests.length + '/5）', 'TREASURE');
+kernel.toast(r.claimed
+  ? c.name + '：獲得 ' + c.reward + ' Col（寶箱 ' + state.chests.length + '/5）'
+  : c.name + '：寶物已經拿過了（寶箱 ' + state.chests.length + '/5）', 'TREASURE');
 checkMilestones();
 }
 function collectSeed(s) {
@@ -331,6 +365,7 @@ function feedFish() {
 const pond = kernel.anim.pond; if (!pond) return;
 if (kernel.player.col < 5) { kernel.toast('Col 不足（魚飼料 5 Col）', 'POND'); return;}
 kernel.player.col -= 5; pond.feed.t = 9;
+saveExpansion(); // 扣款同步存檔
 kernel.updateHUD(); kernel.Snd.noise(0.02, 0.4, 0.14, 1800, 700, 1);
 kernel.burst(pond.feed.x, 0.15, pond.feed.z, 22, 0xffd9a0, 1.3, 0.9, -2.4, 1.1);
 kernel.toast('魚群聚集過來了！', 'FEED FISH');
@@ -411,7 +446,7 @@ return;
 // 查看/打開類：面向家具＋伸手動作＋對話/吐司
 faceSpot(); p.inspectT = 1.15; kernel.Snd.ui();
 if (s.kind === 'crate' && !s.looted) {
-s.looted = true; p.col += 20; kernel.updateHUD(); kernel.Snd.coin();
+s.looted = true; p.col += 20; saveExpansion(); kernel.updateHUD(); kernel.Snd.coin();
 kernel.toast('木箱角落有主人留下的 20 Col（已拾取）', 'ITEM GET', 2600);
 }
 const lines = FURNITURE_TEXT[s.kind] || ['仔細看了看，沒有特別的東西。'];
@@ -752,6 +787,7 @@ kernel.expansionInteract = expansionInteract;
 kernel.updateExpansion = updateExpansion;
 kernel.toggleDoor = toggleDoor;
 kernel.saveExpansion = saveExpansion;
+kernel.persistCol = () => { if (state) saveExpansion(); }; // 供其他模組 Col 增減後同步存檔
 kernel.doorOpenAmount = doorOpenAmount;
 kernel.floorSupport = floorSupport;
 kernel.buildingReport = buildingReport;

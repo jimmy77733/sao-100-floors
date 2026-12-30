@@ -33,9 +33,19 @@ const distP = () => Math.hypot(P().pos.x - S.pos.x, P().pos.z - S.pos.z);
 const angToP = () => Math.atan2(P().pos.x - S.pos.x, P().pos.z - S.pos.z);
 
 function saveRecords() {
-  try { localStorage.setItem("sao_f47_v2_save_boss", JSON.stringify(records)); } catch (e) {}
+  // aincrad-save（A 方案）：Boss 紀錄留在 floor047_world.boss（次數差額合併），
+  // 通關/LA 另記共用 progression。回 false（共用不可用）才退回舊鍵。
+  const handled = kernel.sharedSave?.persist({ boss: { ...records } });
+  if (!handled) {
+    try { localStorage.setItem("sao_f47_v2_save_boss", JSON.stringify(records)); } catch (e) {}
+  }
 }
 function loadRecords() {
+  const bridge = kernel.sharedSave;
+  if (bridge && bridge.mode !== "legacy" && bridge.mode !== "pending") {
+    Object.assign(records, bridge.world().boss);
+    return;
+  }
   try { Object.assign(records, JSON.parse(localStorage.getItem("sao_f47_v2_save_boss") || localStorage.getItem("sao47-boss") || "{}")); } catch (e) {}
 }
 
@@ -883,14 +893,27 @@ function victory() {
   kernel.shatterAt(S.pos.x, A().y + 4.2, S.pos.z, 120,
     [0xffc4dc, 0xfff0f6, 0xff9ec6, 0xffe9a8, 0xc4a8f0], 8);
 }
-function finishVictory() {
+async function finishVictory() {
   endFightUI(); S.state = "dead"; S.sealTarget = 0;
   if (!S.rewarded) {
     S.rewarded = true; records.clears++;
     if (!records.best || S.fightT < records.best) records.best = S.fightT;
-    saveRecords();
-    P().col += kernel.BOSS.col;
-    if (kernel.weaponShop) kernel.weaponShop.grant('flora-crown'); // Boss 掉落：繁花女王之冠（也可商店購買）
+    // 結算同筆 patch：clearBoss（解鎖 48）＋每次通關 Col＋首通 claimReward
+    // （LA/繁花女王之冠只發一次）。legacy/dev 退回原本邏輯（舊鍵＋本地發獎）。
+    const r = await kernel.sharedSave.settleBoss({
+      col: kernel.BOSS.col, weaponId: 'flora-crown', record: { ...records },
+    });
+    if (r.legacy || r.dev) {
+      if (r.legacy) saveRecords();
+      P().col += kernel.BOSS.col;
+      if (kernel.weaponShop) kernel.weaponShop.grant('flora-crown'); // Boss 掉落：繁花女王之冠（也可商店購買）
+      if (r.legacy && kernel.persistCol) kernel.persistCol(); // Col 同步寫回舊鍵存檔
+    } else if (!r.ok) {
+      kernel.toast("存檔已在其他分頁更換，這次結算沒有寫入。請重新整理。", "BOSS", 4000);
+    } else {
+      P().col += r.col;
+      if (r.droppedWeapon && kernel.weaponShop) kernel.weaponShop.grant('flora-crown');
+    }
     P().hp = Math.min(P().maxhp, P().hp + P().maxhp * .5);
     kernel.updateHUD();
   }

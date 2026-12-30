@@ -170,7 +170,7 @@ function talkToInner(n){
 
 function buyFlower(){
   if(kernel.player.col<120){kernel.toast("Col 不足","");return}
-  kernel.player.col-=120;giveFlower("晨露波斯菊");
+  kernel.player.col-=120;giveFlower("晨露波斯菊");kernel.persistCol?.(); // 扣款同步存檔
   kernel.updateHUD();kernel.Snd.coin();
   kernel.burst(kernel.player.pos.x,kernel.player.y+1.4,kernel.player.pos.z,20,0xffb7cf,1.8,.9,-1,1);
   kernel.toast("獲得「晨露波斯菊」花束","ITEM GET");
@@ -179,7 +179,7 @@ function buyFlower(){
 function wishFountain(){
   if(kernel.wishCd>0){kernel.toast("願望已經收下了，明天再來吧","FOUNTAIN");return}
   if(kernel.player.col<10){kernel.toast("Col 不足","");return}
-  kernel.player.col-=10;kernel.wishCd=45;kernel.player.buff=90;kernel.updateHUD();kernel.Snd.coin();
+  kernel.player.col-=10;kernel.wishCd=45;kernel.player.buff=90;kernel.persistCol?.();kernel.updateHUD();kernel.Snd.coin();
   kernel.burst(kernel.FOUNTAIN.x+kernel.rr(-1,1),1.6,kernel.FOUNTAIN.z+kernel.rr(-1,1),42,0xffe6a8,2.6,1.2,-1.5,2.4);
   kernel.player.hp=Math.min(kernel.player.maxhp,kernel.player.hp+900);kernel.updateHUD();
   kernel.toast("花神的祝福：HP 回復・劍技威力提升","BLESSING");

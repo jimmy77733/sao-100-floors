@@ -88,6 +88,7 @@ js/utils/         純函數工具
 | `daynight.js` | 晝夜：天色與夜間螢火蟲氛圍 | 80 |
 | `movement.js` | 玩家更新：移動、跳躍、空中衝刺、戰鬥 | 168 |
 | `loop.js` | 主迴圈：每幀更新與驗收掛鉤 window.__state 等 | 167 |
+| `shared-save.js` + `shared-save-world.js` | aincrad-save 遷移橋接（A 方案）與 world 合併邏輯 | 352 + 255 |
 
 ### js/characters/ — 人物（建模/NPC/怪物/動畫）
 
@@ -137,6 +138,7 @@ js/utils/         純函數工具
 | LINK START 登入 | `../../../../shared/link-start-login.js` | 共用登入過場，玩家 ID 跨層保留 |
 | SAO VFX | `../../../../sao-vfx.js` | 點擊碎裂特效與菱形游標 |
 | aincrad-lighting | `../../../floor-001/aincrad-lighting.js` | 電影級光影管線（Contact AO + 線性 Bloom），失敗自動降級 |
+| aincrad-save | `../../../../shared/aincrad-save/save.js` | 共用存檔（A 方案，見下節） |
 
 接入程式在 `js/core/shared-modules.js`，全部動態 import + 失敗降級：共用模組不在時場景照常運作。
 
@@ -152,7 +154,7 @@ js/utils/         純函數工具
 
 ## 守層 Boss（2026-12-15 新增，原創）
 原作未確認 47 層守層 Boss，本 Demo 原創「繁花女王・維奧拉」與巨花競技場（花瓣看台、巨花柱陣、瀑布花簾、彩虹霧、飄浮花粉），不冒充原作；戰前後劇情引用回憶之丘、靈魂之花三日限／原飼主規則、桐人陪西莉卡取花、泰坦之手羅莎莉雅埋伏等原作背景，毒霧危機與玲音支援為原創事件，「戀人聖地」為玩家文化原創擴寫（考據面板有分層標示）。
-玩法：花門互動進入（或轉移門傳送到花門外），藤蔓封門後開戰，可撤退、死亡回城。招式：藤蔓橫掃、花粉毒霧（地面毒圈）、藤蔓束縛（需閃避／掙脫）、召喚捕蠅草（有上限）、花瓣彈幕、綻放衝擊環（跳躍閃避）；收招與硬直時花蕊核心暴露、傷害加倍。玩家：K 閃避 i-frame、F 格擋／彈反、R Switch（玲音花粉閃光＋回復）、G 投擲花苞炸彈；場內可採集花苞、開花泉洗毒／回復、搖花鈴暈眩、擊碎藤蔓柱砸 Boss。勝利碎裂花瓣＋CONGRATULATIONS＋LA「繁花女王之冠」結算，紀錄存 localStorage（討伐數／最佳時間）。
+玩法：花門互動進入（或轉移門傳送到花門外），藤蔓封門後開戰，可撤退、死亡回城。招式：藤蔓橫掃、花粉毒霧（地面毒圈）、藤蔓束縛（需閃避／掙脫）、召喚捕蠅草（有上限）、花瓣彈幕、綻放衝擊環（跳躍閃避）；收招與硬直時花蕊核心暴露、傷害加倍。玩家：K 閃避 i-frame、F 格擋／彈反、R Switch（玲音花粉閃光＋回復）、G 投擲花苞炸彈；場內可採集花苞、開花泉洗毒／回復、搖花鈴暈眩、擊碎藤蔓柱砸 Boss。勝利碎裂花瓣＋CONGRATULATIONS＋LA「繁花女王之冠」結算，紀錄存共用存檔 `floor047_world.boss`（討伐數／最佳時間，見「共用存檔遷移」）。
 驗證：`../tests-boss-047.mjs` 邏輯測試、截圖在 `../boss-shots/floor047/`（2026-12-15 環境負載致 renderer 崩潰、截圖未完成，狀態與重跑指令見該目錄 STATUS.md；全場景 `node ../shots-boss-047.mjs`、建模 harness `node ../shots-boss-047-harness.mjs`）。真機（手機幀率／觸控手感）未確認。
 
 ## 世界大擴充（2026-12-15 新增）
@@ -163,12 +165,45 @@ NPC 作息：依晝夜（N 切換）開門進出建築、室內活動（芙蘿�
 
 許願池：池畔平台餵魚（魚群聚集）、撈漂浮花瓣收集、投幣許願（10 Col 提示保留，噴泉許願亦保留）。
 
-探索：5 隱藏寶箱、4 觀景點、8 花種圖鑑收集、可控制物件（風車/水車/全城路燈/篝火/機關花門拉桿）；按 M 或右上星形按鈕開探索手冊（進度條＋圖鑑＋標記說明），小地圖同步顯示寶箱/花種/觀景點/特色建築標記。進度存 localStorage（`sao47-expansion-v1`）。
+探索：5 隱藏寶箱、4 觀景點、8 花種圖鑑收集、可控制物件（風車/水車/全城路燈/篝火/機關花門拉桿）；按 M 或右上星形按鈕開探索手冊（進度條＋圖鑑＋標記說明），小地圖同步顯示寶箱/花種/觀景點/特色建築標記。進度存共用存檔 `floor047_world`（舊鍵遷移見「共用存檔遷移」）。
 
 華麗度與效能：前景花拱框景、花街旗串、特色建築光柱、池面反射光帶、第二層花瓣粒子；家具走 put 合批、門/寶箱蓋/花種光暈/魚/花瓣/花門全 InstancedMesh、池塘與風車水車距離剔除，新增 Draw Calls 控制在十餘個。
 
 新模組：`js/utils/expansion-logic.js`（純邏輯：插花評分/進度/作息表/存檔）、`js/world/interiors.js`（室內佈置）、`js/world/expansion-props.js`（探索物件/池塘/華麗裝飾）、`js/systems/expansion.js`（門/存檔/玩法結算/每幀更新）、`js/systems/npc-schedule.js`（NPC 作息）、`js/ui/exploration-ui.js`（探索手冊）。驗證：`../tests-047-expansion.mjs` 邏輯測試、截圖在 `../gemini-review-pack2/shots/floor047-*.jpg`。真機幀率/手感未確認。
 
+
+## 共用存檔遷移（aincrad-save，A 方案，2026-12-30）
+
+只共用身分（`player.handle`）＋通關/獎勵領取紀錄（`cleared_bosses`、
+`last_attack_bonuses`、`reward_claims`）；等級（顯示 Lv47、HP 8450）、
+Col（起始 12,480）、武器持有/裝備、探索收集/旅館存檔/Boss 紀錄全部留在
+`floor047_world`，不寫全域 `player.col` / `player.level` / `inventory`，
+物價與數值尺度不變。跨層 Col/武器流通等社群經濟規格定案後再議。
+
+| 舊 localStorage 鍵 | 遷移去向 |
+|---|---|
+| `sao_f47_v2_save`（更舊 `sao47-expansion-v1`） | `floor047_world.expansion` + `floor047_world.col` |
+| `sao_f47_weapons_v1`（owned/equipped） | `floor047_world.weapons` |
+| `sao_f47_v2_save_boss`（更舊 `sao47-boss`） | `floor047_world.boss`；clears>0 補 `clearBoss()` 與 `addLastAttackBonus('la-f047-flora-crown')` |
+
+- 舊鍵以 `w.once('old-save-v1')` 一次性遷移，舊鍵保留不刪、遷移後不再寫入；
+  已開寶箱/溫室首開/Boss 首通/已持有武器在遷移時補記 `claimReward`，不重複發獎。
+  曾全部重新開始者會先詢問是否帶入舊進度。
+- 一次性獎勵（寶箱 `chest-<id>`、溫室首開 `greenhouse-first-bloom`、Boss 首通
+  `boss-first-clear`、武器購買 `weapon-<id>`）走 `w.claimReward`，發獎/扣款與
+  紀錄同筆寫入；雙分頁同時買武器只扣一次，Boss 掉落繁花女王之冠同筆登記
+  `weapon-flora-crown`，之後商店不會再收一次錢。Boss 每次通關 9,800 Col 照舊。
+- 旅館讀檔只還原位置/HP：武器取「目前持有 ∪ 快照」、Col 保留目前值。
+  存檔後打 Boss 掉落的繁花女王之冠不會因讀檔消失，存檔後買武器也不會退費白拿。
+- 雙分頁逐欄合併：收集聯集、計數/Col/Boss 次數差額，開關與旅館存檔只在
+  本頁改過時套用，不把開頁快照整份寫回。
+- 他分頁重新開始/匯入時：基底含上游 #1110，aincrad-save 預設就會保護
+  未接 `onReplaced` 的舊分頁（降級記憶體、不把舊進度寫回正式主檔）；
+  本層仍接 `onReplaced` 做停寫＋重載提示，也不退回寫舊鍵。共用存檔壞掉/
+  版本太新/讀不到時退回舊鍵續存，共用主檔不動；`?dev=1` 唯讀試玩不寫任何存檔。
+- 驗證：`node tests-shared-save.mjs`（真實 save.js + memoryAdapter 雙 session
+  模擬雙分頁，13 項，含旅館讀檔保留掉落與 #1110 預設保護）。
+  瀏覽器 IndexedDB 真雙分頁與真機仍待人工驗證。
 
 ## 共用天空系統（Shared Sky System）
 

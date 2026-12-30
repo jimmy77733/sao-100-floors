@@ -170,7 +170,7 @@ function swordHit(combo){
       kernel.burst(m.pos.x,gy+1.6*m.scale,m.pos.z,50,0x9fe0ff,4.6,1.3,-1,2.4);
       kernel.Snd.shatter();
       const col=140+((Math.random()*160)|0),exp=320+m.lv*4;
-      kernel.player.col+=col;kernel.updateHUD();
+      kernel.player.col+=col;kernel.persistCol?.();kernel.updateHUD(); // 討伐 Col 同步存檔
       kernel.toast(m.name+" 討伐　EXP +"+exp+"　Col +"+col,"RESULT");
       if(Math.random()<.65)setTimeout(()=>kernel.toast("獲得素材「"+kernel.pick(["花粉水晶","捕蠅草蜜腺","海葵觸手","非洲菊花瓣","晨露精華"])+"」","ITEM GET"),700);
     }

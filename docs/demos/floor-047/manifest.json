@@ -310,7 +310,7 @@
       "file": "js/systems/weapon-shop.js",
       "title": "花冠工坊武器櫃",
       "desc": "本層武器目錄/購買/裝備切換/程序化外觀/戰鬥倍率",
-      "lines": 429
+      "lines": 462
     },
     {
       "file": "js/systems/skill-vfx.js",
@@ -340,7 +340,19 @@
       "file": "js/systems/expansion.js",
       "title": "世界擴充系統",
       "desc": "門、特色玩法、探索收集、家具互動",
-      "lines": 767
+      "lines": 803
+    },
+    {
+      "file": "js/systems/shared-save-world.js",
+      "title": "共用存檔 world 形狀與合併",
+      "desc": "floor047_world 形狀、舊鍵組裝、遷移合併、雙分頁逐欄合併（收集聯集/Col 差額/旅館存檔保護）",
+      "lines": 255
+    },
+    {
+      "file": "js/systems/shared-save.js",
+      "title": "aincrad-save 遷移橋接",
+      "desc": "A 方案：只共用身分＋通關/獎勵紀錄，等級/Col/武器留 floor047_world；w.once 遷移、w.claimReward 一次性獎勵、onReplaced 停寫提示",
+      "lines": 352
     },
     {
       "file": "js/utils/expansion-logic.js",
