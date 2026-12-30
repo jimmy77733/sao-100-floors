@@ -28,7 +28,7 @@
 - 13 位 NPC 會開門進建築活動、夜間回家（露露夜井搖籃曲保留），跟進屋內可對話。
 - 水井：夜井打水（搖轆轤節奏）、井邊聽回聲、投幣許願、開井蓋梯子下井底小空間找寶箱。
 - 探索：8 隱藏寶箱、6 石碑拓印圖鑑、5 觀景點；可控風車/水車/篝火/路燈/機關門/升降台/吊橋。
-  按 M 或右上「地圖」看標記與收集進度；金幣與收集進度存 localStorage。
+  按 M 或右上「地圖」看標記與收集進度；進度存共用存檔（見「共用存檔遷移」）。
 
 網址參數小開關：`?nolinkstart` 跳過登入過場、`?novfx` 關閉點擊特效、`?lighting=legacy` 退回原渲染畫面。
 
@@ -251,3 +251,27 @@ frustum culling、距離隱藏、粒子與櫃門池化、每幀零配置熱點�
 （Tripo Studio AI 生成基礎網格 → 人工審校 → Blender 處理流程）
 見 `docs/shared/models/README.md`；改作以相同方式分享。
 GLB 載入失敗時市集人物退回程序化人物（非膠囊佔位）。
+
+## 共用存檔遷移（aincrad-save，A 方案，2026-12-30）
+
+只共用身分（`player.handle`）＋通關/獎勵領取紀錄（`cleared_bosses`、
+`last_attack_bonuses`、`reward_claims`）；等級（顯示 Lv75）、珂爾（起始 120）、
+武器持有/裝備（價格 260–880 不變）、物品欄、護送/搖籃曲線索/石像階段、
+寶箱/石碑/觀景收集、Boss 紀錄全部留在 `floor056_world`，
+不寫全域 `player.col` / `player.level` / `inventory`，物價與數值不變。
+跨層珂爾/武器流通等社群經濟規格定案後再議。
+
+| 舊 localStorage 鍵 | 遷移去向 |
+|---|---|
+| `sao56-expansion-v1`（珂爾/物品/旗標/武器/收集） | `floor056_world` 對應欄位 |
+| `sao56-boss-record`（clears/deaths/bestTime/la/lastClear） | `floor056_world.boss`；clears>0 補 `clearBoss()`，la=true 補 `addLastAttackBonus('la-f056-gatekeeper-greatsword')` |
+| `sao-audio-56`（音量/語音偏好） | 留在本地，不遷移 |
+
+舊鍵以 `w.once('old-save-v1')` 一次性遷移、保留不刪；已開寶箱/已完成護送/
+已持有武器/Boss 首通在遷移時補記 `reward_claims`，不重複領獎或扣款。
+一次性獎勵（寶箱、護送 130、Boss 首通 LA＋門閂大劍）與買武器走
+`w.claimReward` 同筆寫入（買武器同筆扣 `world.col`＋登記持有，承接原本
+錢/武器同筆的雙分頁防護）；可重複收入（鑿石/打水/搬箱/賣物）以差額合併。
+共用存檔不可用時退回舊鍵續存；他分頁重新開始/匯入時本頁停寫並提示重載
+（基底含上游 #1110 預設保護）。驗證：`node tests-shared-save.mjs`（10 組，
+Node 模擬雙分頁；瀏覽器 IndexedDB 與真雙分頁仍待人工驗證）。

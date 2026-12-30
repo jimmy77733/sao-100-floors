@@ -3,7 +3,10 @@
  * 職責：封印門解封進入競技場、多階段狀態機、招式前搖與地面預警、
  *       i-frame 閃避／格擋彈反／hitstop／Switch 提示、可控機關
  *       （推倒石柱、點燃火盆、斬落吊燈、補給箱）、勝利碎裂＋LA 結算、
- *       死亡重生回村、樓層誌紀錄（localStorage）、適應式 BGM 連動。
+ *       死亡重生回村、樓層誌紀錄（floor056_world.boss；共用不可用才退回
+ *       舊鍵 sao56-boss-record）、適應式 BGM 連動。
+ * 存檔（aincrad-save A 方案）：勝利結算同筆 patch——clearBoss 解鎖 57、
+ *       首通 w.claimReward 登記 LA＋門閂大劍只發一次；本層原本無珂爾獎勵，不發錢。
  * 劇情：帕尼村木門、守門人、露露搖籃曲、聖龍聯合旗幟等原作元素融入
  *       進場/弱點窗口/勝利後反應；守門巨像本身為原創設計（見 boss.md）。
  * 建模在 js/characters/boss-colossus.js；數值集中在 config.js BOSS56。
@@ -179,10 +182,18 @@ function fade(on, cb) {
 
 /* ══════════ 紀錄（樓層誌）══════════ */
 const REC_KEY = "sao56-boss-record";
-function loadRecord() { try { return JSON.parse(localStorage.getItem(REC_KEY) || "null"); } catch (e) { return null; } }
+function loadRecord() {
+  // aincrad-save：共用存檔可用時以 floor056_world.boss 為準（shared-save init 先於本模組）。
+  const bridge = kernel.sharedSave;
+  if (bridge && bridge.mode !== "legacy" && bridge.mode !== "pending") return bridge.world().boss;
+  try { return JSON.parse(localStorage.getItem(REC_KEY) || "null"); } catch (e) { return null; }
+}
 function saveRecord(result) {
   const r = recordUpdate(loadRecord(), result);
-  try { localStorage.setItem(REC_KEY, JSON.stringify(r)); } catch (e) {}
+  // 死亡紀錄走片段存檔（通關/死亡次數差額合併）；勝利結算走 settleBoss 同筆 patch。
+  // 回 false（共用不可用）才退回舊鍵；frozen/dev 由橋接擋寫，不寫舊鍵。
+  const handled = kernel.sharedSave?.persist({ boss: r });
+  if (!handled) { try { localStorage.setItem(REC_KEY, JSON.stringify(r)); } catch (e) {} }
   return r;
 }
 function loreRecordLine() {
@@ -467,9 +478,23 @@ function bossDying() {
 }
 function bossVictory() {
   S.state = "dead"; S.resultShown = true;
-  const cfg = C(), rec = saveRecord({ win: true, time: S.fightT, at: new Date().toISOString() });
+  const cfg = C(), rec = recordUpdate(loadRecord(), { win: true, time: S.fightT, at: new Date().toISOString() });
   kernel.P.loot[cfg.laName] = 1;
-  if (kernel.grantWeapon) kernel.grantWeapon("gatekeeper-greatsword"); // LA 入手即可在選單切換（商店亦可買）
+  // 結算同筆 patch：clearBoss（解鎖 57）＋首通 w.claimReward（LA/門閂大劍只發一次）
+  // 或重複通關紀錄差額合併；legacy/dev 退回原本 grantWeapon＋舊鍵。本層無珂爾獎勵。
+  (async () => {
+    const r = await kernel.sharedSave.settleBoss({ weaponId: "gatekeeper-greatsword", record: rec });
+    if (r.legacy || r.dev) {
+      if (kernel.grantWeapon) kernel.grantWeapon("gatekeeper-greatsword"); // LA 入手即可在選單切換（商店亦可買）
+      if (r.legacy) { try { localStorage.setItem(REC_KEY, JSON.stringify(rec)); } catch (e) {} }
+      return;
+    }
+    if (!r.ok) {
+      kernel.toast("討伐完成，但存檔已在其他分頁更換，這次結算沒有寫入。請重新整理。", 4);
+      return;
+    }
+    if (kernel.grantWeapon) kernel.grantWeapon("gatekeeper-greatsword"); // 同步本地 expState；已持有則 no-op
+  })();
   showTitle("FLOOR 56 · BOSS CLEAR", "CONGRATULATIONS", cfg.bossName + " 討伐完成", "win", 3.6);
   if (kernel.AudioSys && kernel.AudioSys.jingle) kernel.AudioSys.jingle();
   loreRecordLine();

@@ -13,24 +13,45 @@
  *
  * 接入點：combat.js updatePrompts 先問 expansionPrompt；input.js 先問
  * expansionKey（節奏命中/地圖/Esc）；loop.js 每幀呼叫 updateExpansion。
+ *
+ * 存檔（aincrad-save A 方案，沿 55 試點）：珂爾/物品/收集/旗標/武器留在
+ * floor056_world（shared-save.js 橋接，init 順序在本模組之前）；
+ * 共用不可用（legacy）才退回舊鍵 sao56-expansion-v1，舊鍵原文保留。
+ * 一次性獎勵（寶箱、護送）走 w.claimReward 同筆發獎，雙分頁只領一次。
  */
+import { chestRewardId, ESCORT_REWARD } from "./shared-save.js";
 
 let kernel, points = [], rhythm = null, carryMesh = null, crateSpawns = [], questPillar = null;
 let trackerT = 0, escortWarnT = 0; // 追蹤列/護送警告計時
 const SAVE_KEY = "sao56-expansion-v1";
 
 function save(){
-  try{
-    const st = kernel.expState, ex = kernel.explore;
-    localStorage.setItem(SAVE_KEY, JSON.stringify({
-      coins:st.coins, inventory:st.inventory, escortDone:st.escortDone,
-      ownedWeapons:st.ownedWeapons||["watch-sword"], equippedWeapon:st.equippedWeapon||"watch-sword",
-      clueLullaby:st.clueLullaby, statueStage:st.statueStage,
-      chests:ex.chests.filter(c=>c.opened).map(c=>c.id),
-      stelae:ex.stelae.filter(s=>s.done).map(s=>s.id),
-      views:ex.viewpoints.filter(v=>v.done).map(v=>v.id),
-    }));
-  }catch(e){}
+  const st = kernel.expState, ex = kernel.explore;
+  const collected = {
+    chest:ex.chests.filter(c=>c.opened).map(c=>c.id),
+    stele:ex.stelae.filter(s=>s.done).map(s=>s.id),
+    view:ex.viewpoints.filter(v=>v.done).map(v=>v.id),
+  };
+  // 共用存檔：只送本頁片段，橋接以最新 world 逐欄合併（收集聯集、珂爾/物品差額）。
+  // 回 false（共用不可用）才退回舊鍵；frozen/dev 由橋接擋寫，不寫舊鍵。
+  const handled = kernel.sharedSave?.persist({
+    wallet:{ col:st.coins },
+    inventory:st.inventory,
+    flags:{ escortDone:st.escortDone, clueLullaby:st.clueLullaby, statueStage:st.statueStage },
+    collected,
+    weapons:{ ownedWeapons:st.ownedWeapons||["watch-sword"],
+      equippedWeapon:st.equippedWeapon||"watch-sword" },
+  });
+  if(!handled){
+    try{
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        coins:st.coins, inventory:st.inventory, escortDone:st.escortDone,
+        ownedWeapons:st.ownedWeapons||["watch-sword"], equippedWeapon:st.equippedWeapon||"watch-sword",
+        clueLullaby:st.clueLullaby, statueStage:st.statueStage,
+        chests:collected.chest, stelae:collected.stele, views:collected.view,
+      }));
+    }catch(e){}
+  }
 }
 function load(){ try{ return JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); }catch(e){ return null; } }
 function refresh(){ if(kernel.expUI) kernel.expUI.refresh(); }
@@ -260,9 +281,16 @@ function updateEscort(dt){
     merchant.sched.mode = "route"; merchant.sched.timer = 40;
     kernel.subtitle("雲帆商隊領隊", "到了。要塞的路通了，帕尼村的貨能往下一層送——謝謝你沒丟下我。", 5);
     if(kernel.SFX) kernel.SFX.success();
-    addCoins(kernel.EXP56.escort.reward, "護送委託完成");
     kernel.expState.questText = "護送完成 · 自由探索（M 開地圖）";
-    save(); refresh();
+    // 一次性獎勵走 w.claimReward：發獎與領取紀錄同筆，雙分頁同時完成只領一次；
+    // legacy 模式 claimed=true 退回原本 addCoins＋舊鍵。領到才在本地加錢。
+    kernel.sharedSave.claimReward(ESCORT_REWARD, { col:kernel.EXP56.escort.reward },
+      (w, next)=>{ next.escortDone = true; }).then(r=>{
+      if(r.ok && r.claimed) addCoins(kernel.EXP56.escort.reward, "護送委託完成");
+      else if(r.ok) kernel.toast("護送委託已在其他分頁完成，沒有重複領獎。", 3.2);
+      else kernel.toast("護送完成，但存檔已在其他分頁更換，這次沒有領獎。請重新整理。", 3.6);
+      save(); refresh();
+    });
   }
 }
 
@@ -345,14 +373,24 @@ function deliverCrate(){
 }
 
 /* ── 收集 ── */
-function openChest(ch){
+async function openChest(ch){
   if(ch.opened){ kernel.toast(ch.name+"（已開啟）", 2); return; }
+  // 一次性獎勵走 w.claimReward：珂爾＋物品＋收集紀錄同筆寫入 world，
+  // 雙分頁同時開也只發一次；legacy 模式 claimed=true 退回原本邏輯。領到才在本地加獎。
+  const r = await kernel.sharedSave.claimReward(chestRewardId(ch.id), { col:ch.coins },
+    (w, next)=>{
+      next.inventory[ch.item] = (next.inventory[ch.item]||0) + 1;
+      if(!next.collected.chest.includes(ch.id)) next.collected.chest.push(ch.id);
+    });
+  if(!r.ok){ kernel.toast("存檔已在其他分頁更換，這次沒有領取。請重新整理。", 3.6); return; }
   ch.opened = true;
   kernel.burst(new kernel.V3(ch.x, ch.y+1.0, ch.z), 42,
     {cols:[0xffd75e,0xffe9a8,0xffffff], s0:1.2, s1:5, g:5, life:1.1});
   if(kernel.SFX) kernel.SFX.success();
-  addItem(ch.item, 1);
-  addCoins(ch.coins, ch.name+" · 取得 "+ch.item);
+  if(r.claimed){
+    addItem(ch.item, 1);
+    addCoins(ch.coins, ch.name+" · 取得 "+ch.item);
+  }else kernel.toast(ch.name+"（已在其他分頁開啟，沒有重複領獎）", 2.6);
   kernel.expState.questText = "發現"+ch.name+"（M 看收集進度）";
   save(); refresh();
 }
@@ -624,6 +662,11 @@ function updateExpansion(dt, time){
 }
 
 function resetExpansionSave(){
+  // 共用存檔模式不刪舊鍵（遷移備份）也不清 world：重新開始走共用存檔的換檔流程。
+  if(kernel.sharedSave && kernel.sharedSave.mode !== "legacy"){
+    kernel.toast("進度已在共用存檔，請從共用存檔重新開始。", 3.2);
+    return;
+  }
   try{ localStorage.removeItem(SAVE_KEY); }catch(e){}
 }
 
@@ -654,7 +697,20 @@ export function register(context) {
 
 export async function init(context) {
   kernel = context;
-  const saved = load();
+  // aincrad-save：共用存檔可用時以 floor056_world 為準（shared-save init 先於本模組）；
+  // 不可用（mode='legacy'）才讀舊鍵，舊鍵原文保留不刪。
+  const bridge = kernel.sharedSave;
+  let saved = null;
+  if(bridge && bridge.mode !== "legacy" && bridge.mode !== "pending"){
+    const w = bridge.world();
+    saved = {
+      coins: Number.isFinite(w.col) ? w.col : kernel.EXP56.startCoins,
+      inventory: w.inventory, escortDone: w.escortDone,
+      clueLullaby: w.clueLullaby, statueStage: w.statueStage,
+      ownedWeapons: w.weapons.ownedWeapons, equippedWeapon: w.weapons.equippedWeapon,
+      chests: w.collected.chest, stelae: w.collected.stele, views: w.collected.view,
+    };
+  }else saved = load();
   kernel.expState = {
     coins: saved && typeof saved.coins==="number" ? saved.coins : kernel.EXP56.startCoins,
     inventory: (saved && saved.inventory) || {},

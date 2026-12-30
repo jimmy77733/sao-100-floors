@@ -3,8 +3,11 @@
  * 職責：四把武器目錄（守望直劍起始／獵人匕首・夜井 260／門閂長槍・巡邏 520／
  *       門閂大劍・守望者 880 且保留 Boss 掉落）、雲帆櫃台購買、選單切換、
  *       程序化武器模型、劍光顏色、攻速/距離/單發倍率供戰鬥讀取。
- * 存檔：ownedWeapons[]／equippedWeapon 存在 expState，隨 minigames 存檔
- *       （sao56-expansion-v1）一起寫入；舊存檔無此欄位時自動補起始武器。
+ * 存檔：ownedWeapons[]／equippedWeapon 存在 expState，隨 minigames 存檔寫入
+ *       floor056_world（aincrad-save A 方案；共用不可用才退回舊鍵
+ *       sao56-expansion-v1）；舊存檔無此欄位時自動補起始武器。
+ *       購買走 w.claimReward 同筆扣 world.col＋登記持有，承接原本錢/武器
+ *       同筆寫入的雙分頁防護（同時買只扣一次，價格 260–880 不變）。
  * 依賴（kernel 共享）：THREE, rig, expState, expUI, saveExpansion, toast, SFX,
  *   RB, CYL, CONE, SPH, TOR, cseg, K, BRASS, CRIMSON, bossInArena, bossCombat
  * 匯出（kernel 共享）：WEAPONS56, weaponCatalog, currentWeapon, weaponStats,
@@ -325,13 +328,25 @@ function applyModel(){
 }
 
 /* ── 購買／切換／掉落 ── */
-function buyWeapon(id){
+async function buyWeapon(id){
   if(kernel.bossInArena || kernel.bossCombat){
     kernel.toast("Boss 戰中不可購買武器",2.4); return false;
   }
   const w = byId(id), st = state();
   if(weaponOwned(id)){ kernel.toast("已持有「"+w.name+"」，到選單裝備頁切換",2.6); return false; }
   if((st.coins||0) < w.price){ kernel.toast("珂爾不夠（"+w.name+" "+w.price+" 珂爾）",2.4); return false; }
+  // 購買是一次性持有：w.claimReward 同筆扣 world.col＋登記持有，雙分頁同時買只扣一次。
+  // legacy 模式 claimed=true 退回原本扣款＋舊鍵；frozen 回 ok=false 不扣款。
+  const r = await kernel.sharedSave.claimReward("weapon-"+id, { col:-w.price },
+    (writer, next)=>{ if(!next.weapons.ownedWeapons.includes(id)) next.weapons.ownedWeapons.push(id); });
+  if(!r.ok){ kernel.toast("存檔已在其他分頁更換，這次沒有扣款。請重新整理。",3.2); return false; }
+  if(!r.claimed){
+    // 已在其他分頁買過（或 Boss 已掉落登記）：不重複扣款，同步持有。
+    if(!st.ownedWeapons.includes(id)) st.ownedWeapons.push(id);
+    kernel.toast("已持有「"+w.name+"」（已在其他分頁取得，沒有重複扣款）",3.2);
+    persist();
+    return true;
+  }
   st.coins -= w.price;
   st.ownedWeapons.push(id);
   if(kernel.SFX) kernel.SFX.coin();

@@ -369,10 +369,22 @@
       "to": 6954
     },
     {
+      "file": "js/systems/shared-save-world.js",
+      "title": "共用存檔 world 形狀與合併",
+      "desc": "floor056_world 形狀、舊兩鍵組裝、遷移合併、雙分頁逐欄合併（收集聯集/珂爾物品差額）",
+      "lines": 213
+    },
+    {
+      "file": "js/systems/shared-save.js",
+      "title": "aincrad-save 遷移橋接",
+      "desc": "A 方案：只共用身分＋通關/獎勵紀錄，等級/珂爾/武器留 floor056_world；w.once 遷移、w.claimReward 一次性獎勵與買武器同筆扣款、onReplaced 停寫提示",
+      "lines": 339
+    },
+    {
       "file": "js/systems/weapon-shop.js",
       "title": "武器選擇與購買",
-      "desc": "四把武器目錄、雲帆櫃台購買、選單切換、程序化模型與攻速/距離/單發倍率",
-      "lines": 377
+      "desc": "四把武器目錄（260–880）、雲帆櫃台購買（claimReward 同筆扣款）、選單切換、程序化模型與攻速/距離/單發倍率",
+      "lines": 392
     },
     {
       "file": "js/systems/furniture.js",
