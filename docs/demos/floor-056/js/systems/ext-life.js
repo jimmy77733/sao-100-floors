@@ -422,7 +422,7 @@ function buildSaleSign(){
   const x = 17, z = -13.5, y = kernel.groundH(x, z);
   const g = new kernel.THREE.Group();
   g.position.set(x, y, z);
-  g.rotation.y = -.6;
+  g.rotation.y = Math.PI - .6;
   const c = new kernel.Col();
   c.put(kernel.CYL(.07, .1, 2.2, 10), 0x5a4632, -.55, 1.1, 0, {});
   c.put(kernel.CYL(.07, .1, 2.2, 10), 0x5a4632, .55, 1.1, 0, {});
