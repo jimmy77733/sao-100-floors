@@ -397,6 +397,30 @@
       "title": "技能共用攻擊特效",
       "desc": "1/2/3分流第3段冷卻5秒；動態import shared/sword-trail+feel，失敗降級自製劍光/震屏；手機phone模式",
       "lines": 137
+    },
+    {
+      "file": "js/systems/trade-data.js",
+      "title": "交易價格表與目錄",
+      "desc": "PRICE_TABLE_56（Act VI 旅館帶為錨、待 Cardinal 定案）、雜貨/防具/素材收購/商人目錄、純函數計價",
+      "lines": 195
+    },
+    {
+      "file": "js/systems/trade.js",
+      "title": "交易系統",
+      "desc": "商人買賣/賣回、閒聊親密度與殺價、雜貨 Buff、防具減傷彙總、素材庫存、要塞巡邏微調",
+      "lines": 384
+    },
+    {
+      "file": "js/ui/trade-ui.js",
+      "title": "交易介面",
+      "desc": "閒聊/交易選擇、買賣面板、程序化圖示商品預覽、數量與成交動畫",
+      "lines": 576
+    },
+    {
+      "file": "js/world/wild-expansion.js",
+      "title": "野外擴充",
+      "desc": "南水車溪谷（溪流/梯田/大水車/採集）＋東北瞭望/東南遺跡/西南獸穴、距離剔除",
+      "lines": 486
     }
   ],
   "css": [
@@ -419,6 +443,11 @@
       "file": "css/touch.css",
       "desc": "手機觸控：搖桿與按鈕",
       "lines": 31
+    },
+    {
+      "file": "css/trade.css",
+      "desc": "交易面板/選擇彈窗/商品預覽",
+      "lines": 81
     }
   ]
 }

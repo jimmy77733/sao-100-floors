@@ -49,6 +49,8 @@ function loop(){
     if(kernel.applyFurniturePose)kernel.applyFurniturePose();
     kernel.animateNPCs(dt,time);
     if(typeof kernel.updateExpansion==="function")kernel.updateExpansion(dt,time);
+    if(typeof kernel.updateTrade==="function")kernel.updateTrade(dt,time);
+    if(typeof kernel.updateWild==="function")kernel.updateWild(dt,time);
     if(typeof kernel.updateArtPolish==="function")kernel.updateArtPolish(dt,time);
     if(kernel.updateLabyrinthGate)kernel.updateLabyrinthGate(dt,time);
     kernel.updateCreatures(dt,time);

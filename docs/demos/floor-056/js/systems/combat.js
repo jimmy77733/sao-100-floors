@@ -158,7 +158,7 @@ function applyHit(){
     const hitP=victim.pos.clone();hitP.y+=victim.sp.height*.62*victim.scale;
     const back=(ws.backMul>1&&typeof victim.yaw==="number"&&
       Math.abs(kernel.angleDiff(victim.yaw,Math.atan2(kernel.P.pos.x-victim.pos.x,kernel.P.pos.z-victim.pos.z)))>2.2)?ws.backMul:1;
-    kernel.damageCreature(victim,(heavy?36:21)*ws.dmgMul*back*kernel.rr(.88,1.14),heavy,hitP);
+    kernel.damageCreature(victim,(heavy?36:21)*ws.dmgMul*back*(kernel.atkBuffMul?kernel.atkBuffMul():1)*kernel.rr(.88,1.14),heavy,hitP);
     return;
   }
   // training dummy
@@ -190,7 +190,7 @@ function applyHit(){
     }
     if(hitP){
       const crit=weak;
-      const dmg=(heavy?7.5:3.6)*ws.dmgMul*(crit?3.4:1)*kernel.rr(.88,1.14);
+      const dmg=(heavy?7.5:3.6)*ws.dmgMul*(kernel.atkBuffMul?kernel.atkBuffMul():1)*(crit?3.4:1)*kernel.rr(.88,1.14);
       kernel.snake.hp=Math.max(0,kernel.snake.hp-dmg);kernel.snake.hitT=1;kernel.snake.alert=1;kernel.snake.seenT=0;
       kernel.burst(hitP,crit?90:52,{cols:crit?[0x7df2ff,0xffffff,0xffd75e]:[segCol,0xff8a34,0xfff3d8,0x9fb4c4],
         s0:3,s1:crit?13:9.5,g:8,life:.9});
