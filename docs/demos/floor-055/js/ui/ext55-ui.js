@@ -96,8 +96,19 @@ function translateTradePanel() {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const nodes = [];
   while (walker.nextNode()) nodes.push(walker.currentNode);
+  const PHRASES = { "賣出素材": "Sell Materials", "持有物品": "Inventory", "買入": "Buy",
+    "親密度": "Affinity", "折扣": "discount", "含殺價成功": "incl. haggle",
+    "雜貨": "Goods", "防具 · 身體": "Armor · Body", "防具 · 頭部": "Armor · Head",
+    "防具 · 腳部": "Armor · Feet", "素材": "Material", "武器": "Weapon",
+    "持有": "Owned", "裝備中": "Equipped", "賣回價": "Sell-back",
+    "目前防具總減傷": "Armor reduction", "固定": "flat", "重量": "weight",
+    "減傷上限": "cap", "今日可重複收入": "Repeatable income today",
+    "柯爾": "Col", "使用": "Use", "已持有": "Owned", "柯爾不夠": "Not enough Col",
+    "裝備": "Equip", "賣回": "Sell back", "賣出": "Sell", "全部": "All" };
   for (const n of nodes) {
     let s = n.textContent;
+    for (const [zh, enName] of Object.entries(PHRASES))
+      if (s.includes(zh)) s = s.split(zh).join(enName);
     for (const [zh, enName] of Object.entries(ITEM_EN55))
       if (s.includes(zh)) s = s.split(zh).join(enName);
     if (s !== n.textContent) n.textContent = s;
