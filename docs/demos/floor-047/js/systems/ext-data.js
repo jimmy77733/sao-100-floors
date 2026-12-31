@@ -72,7 +72,8 @@ export const MAT_EN47 = {
   'fish-koi': 'Petal Koi', 'fish-eel': 'Night Fountain Eel',
 };
 export const itemName47 = (id, lang) => lang === 'en' ? (ITEM_EN47[id] || ITEMS[id]?.name || id) : (ITEMS[id]?.name || id);
-export const matName47 = (id, lang) => lang === 'en' ? (MAT_EN47[id] || MATERIALS[id]?.name || id) : (MATERIALS[id]?.name || id);
+const FISH_ZH47 = { 'fish-pond': '噴泉銀魚', 'fish-koi': '花瓣錦鯉', 'fish-eel': '夜泉鰻' };
+export const matName47 = (id, lang) => lang === 'en' ? (MAT_EN47[id] || MATERIALS[id]?.name || id) : (MATERIALS[id]?.name || FISH_ZH47[id] || id);
 export const NPC_EN47 = { rei: 'Reine', flora: 'Flora', otto: 'Otto', yuma: 'Yuma', aoi: 'Aoi',
   marian: 'Marianne', silas: 'Silas', bride: 'Yukino', groom: 'Takumi', pico: 'Pico',
   baba: 'Granny Hana', bard: 'Lyra', mitsu: 'Mitsuki', sora: 'Sora', ren: 'Ren', towa: 'Towa', gaku: 'Gaku' };
