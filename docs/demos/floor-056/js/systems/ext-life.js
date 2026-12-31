@@ -31,10 +31,9 @@ const FISH_SPOTS = [
   { id:"stream", x:33.5, z:96, zh:"南溪谷釣魚", en:"Fish in the south stream" },
 ];
 const CARAVAN_ROUTE = [
-  { x:36, z:2, zh:"東門觀景點", en:"East Gate Lookout" },
-  { x:43, z:12, zh:"雲帆驛站前", en:"Yunfan Station" },
-  { x:16, z:-8, zh:"市集邊", en:"Market Edge" },
-  { x:-14, z:4, zh:"廣場營火旁", en:"Plaza Campfire" },
+  { x:-12, z:6, zh:"廣場營火旁", en:"Plaza Campfire" },
+  { x:18, z:-6, zh:"市集邊", en:"Market Edge" },
+  { x:40, z:12, zh:"雲帆驛站前", en:"Yunfan Station" },
   { x:24, z:58, zh:"南路水車溪谷口", en:"South Valley Entrance" },
 ];
 
@@ -420,7 +419,7 @@ function updateCaravan(dt, time){
 /* ── 特價牌 3D 木牌（市集邊）── */
 function buildSaleSign(){
   const sale = daily().sale;
-  const x = 13.5, z = -11, y = kernel.groundH(x, z);
+  const x = 17, z = -13.5, y = kernel.groundH(x, z);
   const g = new kernel.THREE.Group();
   g.position.set(x, y, z);
   g.rotation.y = -.6;
