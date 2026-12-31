@@ -1,0 +1,419 @@
+/**
+ * 第 55 層 格朗札姆 — 經濟＋交易系統（2026-12-31 Cardinal 定價試點）
+ * 職責：存檔遷移（只換一次）、每日可重複收入上限 8,800、bound 特級結晶、
+ *       商人 NPC 交易（買/賣/賣回）、閒聊親密度與殺價、素材庫存閉環。
+ * 價格全部引用 economy-config.js。存檔：floor055_world（版本/每日/交易/綁定），
+ * 柯爾餘額與既有 sao055-expansion-v1 同寫（addCol/spendCol 一次寫兩邊）。
+ * 四任務 42,000 核對 3D 頁未發放，本模組不新增發放（避免重複計算）。
+ */
+import {
+  ECO55, GOODS55, goodsById, goodsByName, ARMORS55, armorById, ARMOR_SLOTS,
+  MATERIAL_PRICES55, TRADERS55, isTrader55, migrateCol, dailyGrant,
+  affinityDiscount, haggleRoll, buyPrice, sellBackPrice, materialPrice,
+  isBoundItem, canSellItem, canCarryOut,
+} from "./economy-config.js";
+
+let kernel;
+const SAVE_KEY = "floor055_world";
+const CHAT_COOLDOWN_MS = 45000;
+let S = null;               // floor055_world state
+let buffs = { atkMul: 1, atkUntil: 0, lampUntil: 0 };
+let capToastDay = null;
+
+export function todayStr(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+function defaults() {
+  return { version: 0, col: null, daily: { date: todayStr(), earned: 0 },
+    materials: {}, inventory: {}, affinity: {}, chatAt: {}, tradeSeen: {},
+    ownedArmors: ["cloth-wrap"], equippedArmor: { body: "cloth-wrap" },
+    boundPremium: 0, dragonFirstDone: false };
+}
+function loadRaw() {
+  try { const r = localStorage.getItem(SAVE_KEY); return r ? JSON.parse(r) : null; }
+  catch (e) { return null; }
+}
+function st() {
+  if (!S) { const raw = loadRaw();
+    S = { ...defaults(), ...(raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {}) }; }
+  const d = defaults();
+  for (const k of Object.keys(d)) if (S[k] === undefined) S[k] = d[k];
+  for (const k of ["daily", "materials", "inventory", "affinity", "chatAt", "tradeSeen", "equippedArmor"])
+    if (!S[k] || typeof S[k] !== "object" || Array.isArray(S[k])) S[k] = d[k];
+  if (!Number.isFinite(S.daily.earned)) S.daily.earned = 0;
+  if (!Array.isArray(S.ownedArmors)) S.ownedArmors = ["cloth-wrap"];
+  if (!S.ownedArmors.includes("cloth-wrap")) S.ownedArmors.unshift("cloth-wrap");
+  S.ownedArmors = [...new Set(S.ownedArmors)].filter(id => armorById(id));
+  for (const slot of ARMOR_SLOTS) {
+    const id = S.equippedArmor[slot];
+    if (id && (!armorById(id) || armorById(id).slot !== slot || !S.ownedArmors.includes(id)))
+      delete S.equippedArmor[slot];
+  }
+  if (!S.equippedArmor.body) S.equippedArmor.body = "cloth-wrap";
+  return S;
+}
+function saveWorld() {
+  const s = st();
+  if (kernel.player && Number.isFinite(kernel.player.col)) s.col = kernel.player.col;
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch (e) { /* 略過 */ }
+}
+function persist() {          // 兩邊存檔同一次寫入
+  saveWorld();
+  if (kernel._persistColOrig) kernel._persistColOrig();
+  if (kernel.refreshHUD) kernel.refreshHUD();
+}
+function rollDaily() {
+  const s = st(), t = todayStr();
+  if (s.daily.date !== t) { s.daily = { date: t, earned: 0 }; }
+  return s.daily;
+}
+/**
+ * 發放柯爾。repeat=true 計入每日上限（滿額回 0、素材照掉）；
+ * 一次性收入 repeat=false 不受上限。回傳實際發放額。
+ */
+function addCol(amount, opts = {}) {
+  const s = st();
+  let grant = Math.max(0, Math.round(amount) || 0);
+  if (opts.repeat) {
+    const daily = rollDaily();
+    grant = dailyGrant(grant, daily.earned);
+    daily.earned += grant;
+    if (grant < amount && capToastDay !== daily.date) {
+      capToastDay = daily.date;
+      kernel.toast?.("今日收入已達上限",
+        `可重複收入每日上限 ${ECO55.dailyCap.toLocaleString("en-US")} 柯爾（4 晚）；素材照樣掉落，明天再來。`, 4);
+    }
+  }
+  kernel.player.col += grant;
+  persist();
+  return grant;
+}
+function spendCol(amount) {
+  if (!Number.isFinite(amount) || amount <= 0) return false;
+  if (kernel.player.col < amount) return false;
+  kernel.player.col -= amount;
+  persist();
+  return true;
+}
+function dailyState() {
+  const d = rollDaily();
+  return { date: d.date, earned: d.earned, cap: ECO55.dailyCap,
+    left: Math.max(0, ECO55.dailyCap - d.earned) };
+}
+/* bound 特級結晶：軍需送/鑄錠堆撿/寶箱，綁定本層 */
+function addBoundPremium(n = 1) { st().boundPremium += n; persist(); return st().boundPremium; }
+function useBoundPremium() {
+  const s = st();
+  if (!(s.boundPremium > 0)) return false;
+  s.boundPremium--;
+  kernel.player.hp = Math.min(kernel.player.maxHp, kernel.player.hp + 9000);
+  kernel.sfx?.("heal"); persist();
+  kernel.toast?.("特級回復結晶（綁定）", "HP +9,000 · 綁定結晶不可賣、不可帶出 55 層", 3);
+  return true;
+}
+
+/* ── 親密度/殺價 ── */
+const affinityOf = name => st().affinity[name] | 0;
+const haggleOf = name => haggleRoll(name, affinityOf(name), todayStr());
+const priceFor = (name, base) => buyPrice(base, affinityOf(name), haggleOf(name));
+
+/* ── 素材庫存 ── */
+function addMaterial(name, n = 1) {
+  const s = st();
+  s.materials[name] = (s.materials[name] || 0) + n;
+  persist();
+  return s.materials[name];
+}
+function atkBuffMul() {
+  return (performance.now() / 1000) < buffs.atkUntil ? buffs.atkMul : 1;
+}
+
+/* ── 雜貨效果 ── */
+function applyGoodsEffect(id) {
+  const p = kernel.player, now = performance.now() / 1000;
+  const heal = n => { p.hp = Math.min(p.maxHp, p.hp + n); };
+  switch (id) {
+    case "potion": heal(900); return "喝下回復藥水 · HP +900";
+    case "heal-crystal": heal(5200); return "捏碎高階回復結晶 · HP +5,200";
+    case "premium-crystal": heal(9000); return "捏碎特級回復結晶 · HP +9,000";
+    case "ration": heal(600); p.stamina = 100; return "吃下軍用乾糧 · HP +600、耐力全滿";
+    case "waterskin": p.stamina = 100; return "喝下雪原水 · 耐力全滿";
+    case "pine-resin": heal(300); return "松脂暖身 · HP +300";
+    case "whetstone": buffs.atkMul = 1.12; buffs.atkUntil = now + 180;
+      return "磨利劍刃 · 攻擊 +12%（180 秒）";
+    case "lamp-oil": buffs.lampUntil = now + 300; return "添了燈油 · 夜間燈火更亮（300 秒）";
+    case "inn-night": p.hp = p.maxHp; p.stamina = 100;
+      return "在鋼鐵旅店睡了一晚 · HP/耐力全滿";
+    default: return null;
+  }
+}
+function useGoods(name) {
+  if (isBoundItem(name)) return useBoundPremium();
+  const g = goodsByName(name), s = st();
+  if (!g || !(s.inventory[name] > 0)) return false;
+  const msg = applyGoodsEffect(g.id);
+  if (!msg) { kernel.toast?.(name, "收藏品，可在商人處賣回", 2.4); return false; }
+  s.inventory[name]--;
+  if (s.inventory[name] <= 0) delete s.inventory[name];
+  kernel.sfx?.("heal"); kernel.toast?.(msg, "", 3); persist();
+  return true;
+}
+
+/* ── 買賣 ── */
+function firstBuyLine(npcName) {
+  const s = st(), t = TRADERS55[npcName];
+  if (t && !s.tradeSeen[npcName]) {
+    s.tradeSeen[npcName] = 1;
+    kernel.toast?.(npcName, t.firstBuy, 3.8);
+  }
+}
+function noMoney(npcName, price) {
+  const t = TRADERS55[npcName];
+  kernel.toast?.("柯爾不夠",
+    `${t ? t.noMoney + " " : ""}需要 ${price.toLocaleString("en-US")}，持有 ${kernel.player.col.toLocaleString("en-US")}`, 3.4);
+}
+function buyGoods(npcName, goodsId, qty = 1) {
+  const g = goodsById(goodsId);
+  if (!g) return false;
+  qty = g.kind === "service" ? 1 : Math.max(1, Math.min(20, qty | 0 || 1));
+  const unit = g.noDiscount ? g.price : priceFor(npcName, g.price);
+  if (!spendCol(unit * qty)) { noMoney(npcName, unit * qty); return false; }
+  if (g.kind === "service") {
+    const msg = applyGoodsEffect(g.id);
+    kernel.toast?.(g.name, `${msg}（-${unit.toLocaleString("en-US")} 柯爾）`, 3.4);
+  } else {
+    const s = st();
+    s.inventory[g.name] = (s.inventory[g.name] || 0) + qty;
+    kernel.toast?.(`買入 ${g.name} ×${qty}`,
+      `-${(unit * qty).toLocaleString("en-US")} 柯爾 · 在交易面板「持有」使用`, 3);
+  }
+  kernel.sfx?.("chime"); firstBuyLine(npcName); persist();
+  return true;
+}
+function buyArmor(npcName, armorId) {
+  const a = armorById(armorId), s = st();
+  if (!a) return false;
+  if (s.ownedArmors.includes(armorId)) { kernel.toast?.(`已持有「${a.name}」`, "", 2.4); return false; }
+  const price = priceFor(npcName, a.price);
+  if (!spendCol(price)) { noMoney(npcName, price); return false; }
+  s.ownedArmors.push(armorId);
+  kernel.sfx?.("chime");
+  kernel.toast?.(`買入防具「${a.name}」`, `-${price.toLocaleString("en-US")} 柯爾 · 點「裝備」穿上`, 3.2);
+  firstBuyLine(npcName); persist();
+  return true;
+}
+function equipArmor(armorId) {
+  const a = armorById(armorId), s = st();
+  if (!a || !s.ownedArmors.includes(armorId)) return false;
+  if (kernel.bossFightActive || kernel.bossState?.active) {
+    kernel.toast?.("Boss 戰中不可更換防具", "", 2.4); return false;
+  }
+  s.equippedArmor[a.slot] = armorId;
+  const sum = kernel.armorStats ? kernel.armorStats() : { defPct: 0, defFlat: 0 };
+  kernel.sfx?.("chime");
+  kernel.toast?.(`已裝備「${a.name}」`,
+    `總減傷 ${Math.round(sum.defPct * 100)}%＋固定 ${sum.defFlat}（上限 45%）`, 3);
+  persist();
+  return true;
+}
+/** 賣素材：收入計入每日上限；滿額不收（素材保留） */
+function sellMaterial(npcName, name, qty = 1) {
+  const s = st();
+  if (!canSellItem(name)) {
+    kernel.toast?.("不可販售", `${name} 綁定 55 層，不可賣、不可帶出。`, 3); return false;
+  }
+  const have = s.materials[name] || 0;
+  qty = qty === "all" ? have : Math.max(1, Math.min(have, qty | 0 || 1));
+  if (!have || qty <= 0 || !MATERIAL_PRICES55[name]) return false;
+  const unit = materialPrice(name, affinityOf(npcName));
+  const grant = addCol(unit * qty, { repeat: true, source: "sell-material" });
+  if (grant <= 0) return false;               // 滿額：不扣素材
+  const soldQty = Math.min(qty, Math.ceil(grant / unit));
+  s.materials[name] -= soldQty;
+  if (s.materials[name] <= 0) delete s.materials[name];
+  kernel.sfx?.("chime");
+  kernel.toast?.(`賣出 ${name} ×${soldQty}`, `+${grant.toLocaleString("en-US")} 柯爾`, 3);
+  persist();
+  return true;
+}
+function sellBack(npcName, kind, idOrName) {
+  const s = st();
+  if (!canSellItem(idOrName)) {
+    kernel.toast?.("不可販售", `${idOrName} 綁定 55 層，不可賣、不可帶出。`, 3); return false;
+  }
+  let price = 0, label = idOrName, apply = null;
+  if (kind === "goods") {
+    const g = goodsByName(idOrName);
+    if (!g || !(s.inventory[idOrName] > 0)) return false;
+    price = sellBackPrice(g.price);
+    apply = () => { s.inventory[idOrName]--;
+      if (s.inventory[idOrName] <= 0) delete s.inventory[idOrName]; };
+  } else if (kind === "armor") {
+    const a = armorById(idOrName);
+    if (!a || a.starter || !s.ownedArmors.includes(idOrName)) return false;
+    if (s.equippedArmor[a.slot] === idOrName) {
+      kernel.toast?.("裝備中的防具不可賣", "先換下再賣。", 2.6); return false;
+    }
+    price = sellBackPrice(a.price); label = a.name;
+    apply = () => { s.ownedArmors = s.ownedArmors.filter(x => x !== idOrName); };
+  } else if (kind === "weapon") {
+    const w = (kernel.weaponShop?.list() || []).find(x => x.id === idOrName);
+    if (!w || w.price === 0 || !w.owned) return false;
+    if (w.id === "ironlord-hammer") {
+      kernel.toast?.("不可販售", "鑄鐵君主之錘只認打贏它的人，不進商店。", 3); return false;
+    }
+    if (w.equipped) { kernel.toast?.("裝備中的武器不可賣", "先切換再賣。", 2.6); return false; }
+    price = sellBackPrice(w.price); label = w.name;
+    apply = () => kernel.weaponShop.sell(idOrName);
+  } else return false;
+  if (dailyState().left < price) {   // 物品不可分割：額度不足全額就不收，避免部分給付扣走整件
+    kernel.toast?.("今日收入額度不足", `賣回需 ${price.toLocaleString("en-US")} 柯爾額度，明天再賣。`, 3);
+    return false;
+  }
+  const grant = addCol(price, { repeat: true, source: "sell-back" });
+  if (grant <= 0) return false;
+  apply();
+  kernel.sfx?.("chime");
+  kernel.toast?.(`賣回 ${label}`, `+${grant.toLocaleString("en-US")} 柯爾`, 2.8);
+  persist();
+  return true;
+}
+
+/* ── 開店/閒聊 ── */
+function openTrade(npc) {
+  if (!npc || !isTrader55(npc.def ? npc.def.name : npc.name)) return false;
+  if (kernel.bossFightActive) { kernel.toast?.("Boss 戰中不可交易", "", 2.4); return false; }
+  return kernel.tradeUI ? kernel.tradeUI.open(npc) : false;
+}
+function openTradeByName(name) {
+  const npc = (kernel.npcs || []).find(n => n.def && n.def.name === name) ||
+    { def: { name }, name, x: 0, z: 0 };
+  return openTrade(npc);
+}
+function grantChatAffinity(name) {
+  const s = st(), now = Date.now();
+  if (now - (s.chatAt[name] || 0) < CHAT_COOLDOWN_MS) return;
+  s.chatAt[name] = now;
+  s.affinity[name] = Math.min(20, (s.affinity[name] | 0) + ECO55.affinityPerChat);
+  const off = Math.round(affinityDiscount(s.affinity[name]) * 100);
+  kernel.toast?.(`與${name}親密度 +${ECO55.affinityPerChat}`,
+    `現 ${s.affinity[name]}，交易折扣 ${off}%` +
+    (s.affinity[name] >= ECO55.haggleMinAffinity ? "，有機會殺價" : ""), 3.2);
+  persist();
+}
+function wrapDialogue() {
+  const orig = kernel.openDialogue;
+  if (typeof orig !== "function" || orig._tradeWrapped) return;
+  const wrapped = function (n) {
+    if (n && n.def && isTrader55(n.def.name) && kernel.tradeUI) {
+      kernel.tradeUI.choice(n, () => { grantChatAffinity(n.def.name); orig(n); },
+        () => openTrade(n));
+      return;
+    }
+    return orig(n);
+  };
+  wrapped._tradeWrapped = true;
+  kernel.openDialogue = wrapped;
+}
+
+/* ── 遷移（只換一次）── */
+function migrateOnce() {
+  const s = st();
+  if (s.version >= ECO55.version) {
+    // 已遷移：餘額以 expansion 存檔為準（spend 路徑都寫它），無則用鏡像
+    let expCol = null;
+    try { expCol = JSON.parse(localStorage.getItem("sao055-expansion-v1") || "null")?.col; }
+    catch (e) { /* 忽略 */ }
+    if (Number.isFinite(expCol)) kernel.player.col = expCol;
+    else if (Number.isFinite(s.col)) kernel.player.col = s.col;
+    return { migrated: false, col: kernel.player.col };
+  }
+  let oldCol = null;
+  try {
+    const exp = JSON.parse(localStorage.getItem("sao055-expansion-v1") || "null");
+    if (exp && Number.isFinite(exp.col)) oldCol = exp.col;
+    else if (localStorage.getItem("sao055-weapons-v1")) oldCol = ECO55.legacyStartCol;
+  } catch (e) { /* 忽略 */ }
+  kernel.player.col = migrateCol(oldCol);   // 新玩家 oldCol=null → 0，不扣
+  s.version = ECO55.version;
+  rollDaily();
+  persist();                                 // 版本標記與新餘額同寫兩邊
+  if (oldCol !== null)
+    kernel.toast?.("Cardinal 定價遷移",
+      `舊餘額 ${oldCol.toLocaleString("en-US")} → ${kernel.player.col.toLocaleString("en-US")} 柯爾（扣起始 128,400、上限 110,000，只換一次；已購武器保留）`, 5);
+  return { migrated: true, oldCol, col: kernel.player.col };
+}
+
+function tradeState() {
+  const s = st();
+  return { col: kernel.player.col, coins: kernel.player.col,
+    materials: { ...s.materials }, inventory: { ...s.inventory },
+    affinity: { ...s.affinity }, ownedArmors: s.ownedArmors.slice(),
+    equippedArmor: { ...s.equippedArmor }, boundPremium: s.boundPremium,
+    daily: dailyState(), armor: kernel.armorStats ? kernel.armorStats() : null,
+    version: s.version };
+}
+
+export function register(context) {
+  kernel = context;
+  kernel.addCol = addCol;
+  kernel.refundCol = n => { kernel.player.col += Math.max(0, Math.round(n) || 0); persist(); };
+  kernel.claimDragonFirst = () => { const s = st();
+    if (s.dragonFirstDone) return false; s.dragonFirstDone = true; persist(); return true; };
+  kernel.spendCol = spendCol;
+  kernel.dailyColState = dailyState;
+  kernel.addBoundPremium = addBoundPremium;
+  kernel.useBoundPremium = useBoundPremium;
+  kernel.canCarryOut55 = canCarryOut;
+  kernel.openTrade = openTrade;
+  kernel.openTradeByName = openTradeByName;
+  kernel.tradeState = tradeState;
+  kernel.addMaterial = addMaterial;
+  kernel.buyGoods = buyGoods;
+  kernel.sellMaterial = sellMaterial;
+  kernel.sellBack = sellBack;
+  kernel.buyArmor = buyArmor;
+  kernel.equipArmor = equipArmor;
+  kernel.useGoods = useGoods;
+  kernel.atkBuffMul55 = atkBuffMul;
+  kernel.tradePriceFor = priceFor;
+  kernel.tradeAffinityOf = affinityOf;
+  kernel.addAffinity55 = (name, n = 1) => {  // ext55 支線/送禮用（上限同閒聊 20）
+    const s = st();
+    s.affinity[name] = Math.min(20, Math.max(0, (s.affinity[name] | 0) + n));
+    persist();
+    return s.affinity[name];
+  };
+  kernel.tradeHaggleOf = haggleOf;
+  kernel.isTrader55 = isTrader55;
+  kernel._armorState = () => st();
+  // trade-ui 讀 expState 形狀（coins/materials/inventory/ownedArmors…）
+  Object.defineProperty(kernel, "expState", { configurable: true, get() {
+    const s = st();
+    return { get coins() { return kernel.player.col; },
+      materials: s.materials, inventory: s.inventory, affinity: s.affinity,
+      ownedArmors: s.ownedArmors, equippedArmor: s.equippedArmor,
+      boundPremium: s.boundPremium };
+  } });
+}
+export async function init(context) {
+  kernel = context;
+  st();
+  kernel._persistColOrig = kernel.persistCol || null;
+  kernel.persistCol = () => persist();
+  migrateOnce();
+  // 武器目錄 adapter（trade-ui 用）；君主之錘商店不賣（weapon-shop 已移除販售）
+  kernel.weaponCatalog = () => (kernel.weaponShop?.list() || [])
+    .filter(w => w.price > 0)
+    .map(w => ({ ...w, icon: w.id === "rift-greatsword" ? "greatsword" : "hammer",
+      hue: w.id === "rift-greatsword" ? "#ffc46a" : "#bfe6fa",
+      desc: w.desc, stats: { 單發: Math.round(w.dmgMul * 100), 攻速: Math.round(w.speedMul * 100),
+        距離: Math.round(w.rangeMul * 100) } }));
+  kernel.weaponOwned = id => !!(kernel.weaponShop?.list() || []).find(w => w.id === id && w.owned);
+  kernel.currentWeapon = () => (kernel.weaponShop?.list() || []).find(w => w.equipped) || { id: "" };
+  kernel.buyWeapon = id => { const r = kernel.weaponShop?.buy(id); persist(); return !!r?.ok; };
+  kernel.equipWeapon = id => !!kernel.weaponShop?.equip(id)?.ok;
+  wrapDialogue();
+  persist();
+  if (window.__game) window.__game.trade55 = { state: tradeState, addCol, dailyState };
+}
