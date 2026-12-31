@@ -33,6 +33,10 @@ function updateMonsters(t,dt){
     m.hurtT=Math.max(0,m.hurtT-dt);
     m.timer-=dt;
     let move=0,faceTarget=null;
+    if(m.neutral){ /* 中立生物（晨露鹿）：玩家靠近就逃、不攻擊 */
+      if(d<11){faceTarget=Math.atan2(m.pos.x-kernel.player.pos.x,m.pos.z-kernel.player.pos.z);move=3.4}
+      m.state="patrol";m.alert=0;
+    }else
     if(m.state==="patrol"){
       m.alert=Math.max(0,m.alert-dt*.5);
       if(m.timer<0){m.timer=kernel.rr(2.4,5);m.scanYaw=m.yaw+kernel.rr(-1.5,1.5);

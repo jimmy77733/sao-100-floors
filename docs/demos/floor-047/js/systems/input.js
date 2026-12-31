@@ -174,7 +174,8 @@ function swordHit(combo){
       const col=140+((Math.random()*160)|0),exp=320+m.lv*4;
       kernel.player.col+=col;kernel.updateHUD();
       kernel.toast(m.name+" 討伐　EXP +"+exp+"　Col +"+col,"RESULT");
-      if(Math.random()<.65)setTimeout(()=>kernel.toast("獲得素材「"+kernel.pick(["花粉水晶","捕蠅草蜜腺","海葵觸手","非洲菊花瓣","晨露精華"])+"」","ITEM GET"),700);
+      if(kernel.trade)kernel.trade.dropFor(m); /* 素材真入庫，可到店家賣出 */
+      else if(Math.random()<.65)setTimeout(()=>kernel.toast("獲得素材「"+kernel.pick(["花粉水晶","捕蠅草蜜腺","海葵觸手","非洲菊花瓣","晨露精華"])+"」","ITEM GET"),700);
     }
   }
   if(hitAny&&!monsterHit&&kernel.skillVfx) /* Boss本體命中：斬痕落在身前（Boss自有shake/hitstop不重複） */

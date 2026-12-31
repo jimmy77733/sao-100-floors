@@ -46,6 +46,8 @@ function nearestInteract(){
     ]);
   });
   if(kernel.expansionInteract)kernel.expansionInteract(cand); /* 世界擴充：門/特色玩法/探索 */
+  if(kernel.tradeInteract)kernel.tradeInteract(cand); /* 交易：攤位/倉庫場景點 */
+  if(kernel.wildInteract)kernel.wildInteract(cand); /* 野外採集點 */
   return best;
 }
 
@@ -139,14 +141,19 @@ function giftFlowerTo(n){
 
 function talkTo(n){
   const p=kernel.player;
-  if(p.hasFlower&&kernel.openChoices){
-    kernel.openChoices("與 "+n.name+" 交談",[
-      ["交談","TALK",()=>talkToInner(n)],
-      ["把「"+p.hasFlower+"」送給"+n.name,"GIVE FLOWER",()=>giftFlowerTo(n)],
-      [p.flowerHeld?"先收起花束":"拿出花束","FLOWER",()=>setFlowerHeld(!p.flowerHeld,true)],
-    ]);
+  const shop=kernel.trade?kernel.trade.shopForNpc(n.id):null;
+  if(kernel.openChoices&&(p.hasFlower||shop)){
+    const opts=[["閒聊","TALK",()=>{kernel.trade?.onChat(n);talkToInner(n)}]];
+    if(shop)opts.push(["看看商品・"+shop.name,"TRADE",()=>kernel.trade.openShop(shop,n)]);
+    if(p.hasFlower){
+      opts.push(["把「"+p.hasFlower+"」送給"+n.name,"GIVE FLOWER",
+        ()=>{kernel.trade?.onGift(n);giftFlowerTo(n)}]);
+      opts.push([p.flowerHeld?"先收起花束":"拿出花束","FLOWER",()=>setFlowerHeld(!p.flowerHeld,true)]);
+    }
+    kernel.openChoices("與 "+n.name+" 交談",opts);
     return;
   }
+  kernel.trade?.onChat(n);
   talkToInner(n);
 }
 function talkToInner(n){
