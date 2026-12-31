@@ -52,6 +52,7 @@ function syncAudioPanel(){ // 對話/探索手冊開啟時隱藏 BGM 音量/語�
     kernel.AudioSys.setPanelHidden(!!kernel.dlgState||!!kernel.exploreOpen);
 }
 function openDialogue(name,title,lines,onDone,npc,opts){
+  if(kernel.dlgState&&kernel.dlgState.npc)kernel.dlgState.npc.talking=false; /* 事件中途覆寫對話時先重置舊 NPC，防永遠卡 talking */
   kernel.dlgState={name,title,lines:lines.slice(),i:0,chars:0,onDone,npc,
     autoClose:(opts&&opts.autoClose)||null,openedAt:performance.now()/1000};
   kernel.$("dlgname").innerHTML=name+(title?"<span>"+title+"</span>":"");
@@ -91,7 +92,7 @@ function cancelDialogue(fade){ /* Esc/自動關閉：不執行 onDone；fade=淡
 function toggleLore(force){ /* 考據分層面板：開啟時 movement/tryJump/tryAttack/doInteract 依 loreOpen 鎖輸入 */
   const el=kernel.$("lore47");if(!el)return;
   const next=force!==undefined?!!force:!kernel.loreOpen;
-  if(next&&(kernel.dlgState||kernel.choiceEl))return; /* 對話/選單中不疊考據（與手冊/共用選單一致） */
+  if(next&&(kernel.dlgState||kernel.choiceEl||kernel.tradeOpen))return; /* 對話/選單/交易中不疊考據 */
   kernel.loreOpen=next;
   if(!next&&el.contains(document.activeElement))document.activeElement.blur(); /* 防 Space 殘留焦點誤觸關閉鈕 */
   if(kernel.loreOpen){ /* 單一面板狀態：開考據先關手冊/共用選單 */

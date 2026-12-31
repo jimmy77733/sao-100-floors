@@ -78,7 +78,7 @@ function render() {
 function toggleExplore(force) {
   const open = force !== undefined ? force : !kernel.exploreOpen;
   if (open) { /* 單一選單狀態：開手冊先關共用選單/考據，不堆疊；對話中不開 */
-    if (kernel.dlgState || kernel.choiceEl) return;
+    if (kernel.dlgState || kernel.choiceEl || kernel.tradeOpen) return;
     if (kernel.sharedMenuOpen && kernel.closeSharedMenu) kernel.closeSharedMenu();
     if (kernel.loreOpen && kernel.toggleLore) kernel.toggleLore(false);
   }

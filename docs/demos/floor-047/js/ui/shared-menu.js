@@ -6,7 +6,7 @@
  * 任務版查證：上游無共用 quest UI，journal 分頁為容器，內容由本層既有任務狀態填入。
  * 二段跳/空中衝刺不改（本模組不攔 Space/Shift）。
  */
-let kernel;
+let kernel; let skin=null;
 const CFG={"name": "弗洛莉亞", "title": "繁花之城", "lv": "47", "weapon": "晨露直劍", "quest": "回憶之丘與靈魂之花", "attack": "tryAttack", "exploreTotal": 17};
 const TABS={profile:['角色','STATUS'],storage:['裝備','EQUIPMENT'],skills:['技能','SKILLS'],journal:['日誌','JOURNAL'],map:['地圖','MAP'],settings:['設定','SETTINGS']};
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
@@ -84,7 +84,7 @@ function pages(id){
    +row('journal','探索地圖','按 M 開啟既有地圖')
    +row('profile','跨層','轉移門依本層既有連結','seal')
    +'<p>新地標需先步行抵達。</p>';
- return caption('SYSTEM　/　設定')
+ return (skin?skin.control():'')+caption('SYSTEM　/　設定')
    +row('profile','BGM／音效','沿用本層既有聲音開關','skills')
    +row('profile','畫質','沿用既有自適應畫質','seal')
    +row('journal','共用介面','?nomenu 可關閉本面板','journal');
@@ -111,9 +111,10 @@ export async function init(context){
  let menu;
  try{
    const mod=await import('../../../../shared/aincrad-ui/menu.js');
+   try{const sm=await import('../../../../shared/ui-skin/skin.js');skin=sm.createUiSkin({accent:{white:'#d94f7a',holo:'#ff8fb3'},floor:47});await skin.ready;kernel.uiSkin=skin;}catch(e){console.info('[s54] ui-skin 未就緒',e);}
    const sheet=document.getElementById('ac-sheet'); if(!sheet)return;
    menu=mod.createMenu(sheet,TABS,'047');
-   const open=(id='profile')=>{if(kernel.dlgState||kernel.choiceEl)return; /* 對話中不疊選單 */
+   const open=(id='profile')=>{if(kernel.dlgState||kernel.choiceEl||kernel.tradeOpen)return; /* 對話/交易中不疊選單 */
      if(kernel.exploreOpen&&kernel.toggleExplore)kernel.toggleExplore(false); /* 單一選單狀態，不堆疊 */
      if(kernel.loreOpen&&kernel.toggleLore)kernel.toggleLore(false);
      menu.render({id,info:'探索模式',html:pages(id)});if(!sheet.open)sheet.showModal();kernel.sharedMenuOpen=true;kernel.uiPanelOpen=true;};
